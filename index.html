@@ -892,6 +892,9 @@
     transition: transform 0.12s linear;
   }
 
+
+  /* v2.5.3: 60fps GPU-composited rotation on iPhone Safari (zero lag) */
+  .leaflet-map-pane, .leaflet-rotate-pane { will-change: transform; }
 </style>
 </head>
 <body>
@@ -2200,24 +2203,40 @@
   }
   document.getElementById("btnRecenter").addEventListener("click", () => startCompass());
 
+  function getScreenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
+    if (typeof window.orientation === "number") return window.orientation;
+    return 0;
+  }
+  let lastHudTextAt = 0;
   function onDeviceCompass(e) {
     let h = null;
     if (typeof e.webkitCompassHeading === "number" && isFinite(e.webkitCompassHeading)) {
-      h = e.webkitCompassHeading;
+      h = (e.webkitCompassHeading + getScreenAngle() + 360) % 360;
     } else if (e.webkitCompassHeading == null && e.alpha != null && isFinite(e.alpha)) {
-      h = (360 - e.alpha) % 360;
+      h = (360 - e.alpha + getScreenAngle() + 360) % 360;
     }
-    if (h != null && !isNaN(h)) {
-      compassHeading = h;
-      compassAt = Date.now();
-    }
-    // Im Flug (> 4 km/h) hat der GPS-Kurs Vorrang; im Stand zeigt der Kompass die Blickrichtung
-    if (h != null && !isNaN(h) && !gpsMoving && demoTimer == null) {
+    if (h == null || isNaN(h)) return;
+    compassHeading = h;
+    compassAt = Date.now();
+    if (!gpsMoving && demoTimer == null) {
       lastHeading = h;
-      document.getElementById("hdgDeg").textContent = String(Math.round(h)).padStart(3, "0") + "°";
-      document.getElementById("hdgCard").textContent = degToCardinal(h);
-      document.getElementById("hdgArrow").style.transform = "rotate(" + Math.round(h) + "deg)";
-      if (gliderMarker) gliderMarker.setIcon(makeGliderIcon(h));
+      if (typeof window.__setHeadingUp === "function") window.__setHeadingUp(h);
+      if (typeof window.__syncGliderTransform === "function") window.__syncGliderTransform(h);
+      const now = performance.now();
+      if (now - lastHudTextAt >= 90) {
+        lastHudTextAt = now;
+        const degStr = String(Math.round(h)).padStart(3, "0") + "°";
+        const cardStr = degToCardinal(h);
+        const d1 = document.getElementById("hdgDeg"), c1 = document.getElementById("hdgCard"), a1 = document.getElementById("hdgArrow");
+        if (d1) d1.textContent = degStr;
+        if (c1) c1.textContent = cardStr;
+        if (a1) a1.style.transform = "rotate(" + Math.round(h) + "deg)";
+        const d2 = document.getElementById("hdgDeg2"), c2 = document.getElementById("hdgCard2"), a2 = document.getElementById("hdgArrow2");
+        if (d2) d2.textContent = degStr;
+        if (c2) c2.textContent = cardStr;
+        if (a2) a2.style.transform = "rotate(" + Math.round(h) + "deg)";
+      }
     }
   }
 
@@ -2848,29 +2867,34 @@
       }
     }
 
+    window.__syncGliderTransform = function(h) {
+      if (typeof gliderMarker === "undefined" || !gliderMarker) return;
+      const el = gliderMarker.getElement();
+      if (!el) return;
+      const svg = el.querySelector("svg");
+      if (!svg) return;
+      const deg = rotMode === "course" ? 0 : (rotMode === "north" ? normDeg(h) : normDeg(h + curBearing));
+      svg.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    };
     function applyBearing(b) {
       if (typeof map.setBearing !== "function") return;
       isInternalRot = true;
       curBearing = normDeg(b);
       map.setBearing(curBearing);
-      const arrowSvg = document.querySelector(".pilot-arrow svg, .gps-arrow svg, #pilotMarkerArrow");
-      if (arrowSvg && typeof lastHeading === "number" && isFinite(lastHeading)) {
-        const rel = rotMode === "course" ? 0 : normDeg(lastHeading + curBearing);
-        arrowSvg.style.transform = `rotate(${Math.round(rel)}deg)`;
-      }
+      if (typeof lastHeading === "number" && isFinite(lastHeading)) window.__syncGliderTransform(lastHeading);
       if (rotNeedle) rotNeedle.style.transform = `rotate(${Math.round(curBearing)}deg)`;
-      setTimeout(() => { isInternalRot = false; }, 0);
+      isInternalRot = false;
     }
 
     function tickSmooth() {
       if (rotMode === "manual") { rafId = null; return; }
       const diff = shortestDelta(curBearing, targetBearing);
-      if (Math.abs(diff) < 0.35) {
+      if (Math.abs(diff) < 0.15) {
         applyBearing(targetBearing);
         rafId = null;
         return;
       }
-      applyBearing(curBearing + diff * 0.22);
+      applyBearing(curBearing + diff * 0.48);
       rafId = requestAnimationFrame(tickSmooth);
     }
 
