@@ -733,20 +733,20 @@
   /* ===== v2.4 burnair Go style ===== */
   .leaflet-control-attribution { margin-bottom: calc(128px + var(--safe-bottom)) !important; }
   .zoom-big {
-    position: fixed; right: calc(8px + var(--safe-right)); top: 50%;
+    position: fixed; right: calc(6px + var(--safe-right)); top: 46%;
     transform: translateY(-50%); z-index: 885;
-    display: flex; flex-direction: column; gap: 14px;
+    display: flex; flex-direction: column; gap: 16px;
   }
   .zoom-big button {
-    width: 76px; height: 76px; min-width: 72px; min-height: 72px;
-    border-radius: 20px;
-    border: 2.5px solid rgba(255, 255, 255, 0.75);
-    background: rgba(40, 40, 40, 0.34);
-    color: rgba(255, 255, 255, 0.88);
-    font-size: 52px; font-weight: 300; line-height: 1;
+    width: 108px; height: 108px; min-width: 104px; min-height: 104px;
+    border-radius: 26px;
+    border: 3px solid rgba(255, 255, 255, 0.78);
+    background: rgba(30, 30, 30, 0.32);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 74px; font-weight: 300; line-height: 1;
     display: flex; align-items: center; justify-content: center;
-    padding: 0 0 4px 0;
-    text-shadow: 0 1px 4px rgba(0,0,0,0.55);
+    padding: 0 0 6px 0;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
     touch-action: manipulation; -webkit-touch-callout: none;
     cursor: pointer;
@@ -1046,16 +1046,43 @@
     attribution: "kk7.ch"
   }).addTo(map);
 
-  const cableLayer = L.tileLayer.wms("https://wms.geo.admin.ch/", {
-    layers: "ch.bazl.luftfahrthindernis",
-    format: "image/png",
-    transparent: true,
-    version: "1.1.1",
-    opacity: 0.95,
-    maxZoom: 18,
-    zIndex: 420,
-    attribution: "BAZL Kabel"
-  }).addTo(map);
+  // Single-image BAZL cable WMS with padded bottom bbox so the WMS "Last update" stamp sits off-screen
+  const cableLayer = L.layerGroup().addTo(map);
+  let cableImg = null;
+  let cableTimer = null;
+  function refreshCableOverlay() {
+    if (!map.hasLayer(cableLayer)) return;
+    const sz = map.getSize();
+    if (!sz || sz.x < 10 || sz.y < 10) return;
+    const padPx = 90;
+    const nwPt = map.containerPointToLayerPoint([0, -padPx]);
+    const sePt = map.containerPointToLayerPoint([sz.x, sz.y + padPx]);
+    const nw = map.layerPointToLatLng(nwPt);
+    const se = map.layerPointToLatLng(sePt);
+    const pNW = L.CRS.EPSG3857.project(nw);
+    const pSE = L.CRS.EPSG3857.project(se);
+    const w = Math.min(1600, Math.round(sz.x * Math.min(window.devicePixelRatio || 1, 2)));
+    const h = Math.min(2000, Math.round((sz.y + padPx * 2) * Math.min(window.devicePixelRatio || 1, 2)));
+    const url = "https://wms.geo.admin.ch/?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1"
+      + "&LAYERS=ch.bazl.luftfahrthindernis&STYLES=&FORMAT=image/png&TRANSPARENT=true"
+      + "&SRS=EPSG:3857&WIDTH=" + w + "&HEIGHT=" + h
+      + "&BBOX=" + [pNW.x, pSE.y, pSE.x, pNW.y].join(",");
+    const bounds = L.latLngBounds([se.lat, nw.lng], [nw.lat, se.lng]);
+    const nextImg = L.imageOverlay(url, bounds, { opacity: 0.95, interactive: false, zIndex: 420 });
+    nextImg.once("load", () => {
+      if (cableImg && cableLayer.hasLayer(cableImg)) cableLayer.removeLayer(cableImg);
+      cableImg = nextImg;
+    });
+    nextImg.addTo(cableLayer);
+  }
+  function scheduleCableRefresh() {
+    clearTimeout(cableTimer);
+    cableTimer = setTimeout(refreshCableOverlay, 120);
+  }
+  map.on("moveend zoomend", scheduleCableRefresh);
+  cableLayer.on("add", scheduleCableRefresh);
+  cableLayer.on("remove", () => { cableLayer.clearLayers(); cableImg = null; });
+  setTimeout(refreshCableOverlay, 80);
 
   const segelOverlayLayer = L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
     opacity: 0.65,
