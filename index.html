@@ -732,26 +732,35 @@
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   /* ===== v2.4 burnair Go style ===== */
   .leaflet-control-attribution { margin-bottom: calc(128px + var(--safe-bottom)) !important; }
+  /* v2.4.4: Giant separated ski-glove zoom zones: + top-left, - top-right */
   .zoom-big {
-    position: fixed; right: calc(6px + var(--safe-right)); top: 46%;
-    transform: translateY(-50%); z-index: 885;
-    display: flex; flex-direction: column; gap: 16px;
+    position: fixed;
+    top: calc(4px + var(--safe-top));
+    left: 0; right: 0;
+    z-index: 885;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
   }
   .zoom-big button {
-    width: 108px; height: 108px; min-width: 104px; min-height: 104px;
-    border-radius: 26px;
-    border: 3px solid rgba(255, 255, 255, 0.78);
-    background: rgba(30, 30, 30, 0.32);
-    color: rgba(255, 255, 255, 0.92);
-    font-size: 74px; font-weight: 300; line-height: 1;
+    pointer-events: auto;
+    width: 44vw; max-width: 185px;
+    height: 155px;
+    border-radius: 28px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 148px; font-weight: 300; line-height: 1;
     display: flex; align-items: center; justify-content: center;
-    padding: 0 0 6px 0;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+    padding: 0 0 14px 0;
+    text-shadow: 0 0 16px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.7);
     touch-action: manipulation; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     cursor: pointer;
   }
-  .zoom-big button:active { background: rgba(20, 20, 20, 0.55); }
+  .zoom-big button:active { color: rgba(255, 255, 255, 0.96); background: rgba(255, 255, 255, 0.14); }
   .hud-flight {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
     background: rgba(255, 255, 255, 0.94);
@@ -787,6 +796,73 @@
   .hf-as.clear { border-color: #16a34a; background: #dcfce7; color: #14532d; }
   .recenter-btn { bottom: calc(140px + var(--safe-bottom)); }
   #preflightLayers { background: rgba(255,255,255,0.04); border-color: var(--border-hud); box-shadow: none; }
+  /* v2.4.2: Airspace status strictly automatic (no manual HX override buttons) */
+  #btnAllHxOn, #btnAllHxOff, .as-row button, .as-toggle, .hx-btn { display: none !important; }
+
+  /* v2.4.3: Smart zero-waste bottom cockpit HUD */
+  .hud-flight {
+    padding: 6px 8px calc(6px + var(--safe-bottom)) 8px !important;
+    gap: 5px !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.14) !important;
+    box-shadow: 0 -4px 18px rgba(0,0,0,0.22) !important;
+  }
+  .hf-nums {
+    display: grid !important;
+    grid-template-columns: 1.05fr 0.95fr 0.95fr 1.15fr !important;
+    gap: 0 !important;
+    align-items: stretch !important;
+  }
+  .hf-cell {
+    padding: 2px 5px !important;
+    border-right: 1px solid rgba(15, 23, 42, 0.10);
+    display: flex; flex-direction: column; justify-content: center;
+    min-width: 0;
+  }
+  .hf-cell:last-child { border-right: none; }
+  .hf-lbl {
+    font-size: 9.5px !important;
+    letter-spacing: 0.04em !important;
+    color: #475569 !important;
+    font-weight: 800 !important;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hf-val {
+    font-size: 21px !important;
+    font-weight: 900 !important;
+    line-height: 1.12 !important;
+    color: #0f172a !important;
+    white-space: nowrap;
+  }
+  .hf-val small { font-size: 11px !important; font-weight: 700 !important; color: #475569 !important; margin-left: 1px; }
+  .hdg-card-inline, .wind-stn {
+    font-size: 9px; font-weight: 800; color: #0284c7;
+    max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hf-actions {
+    display: grid !important;
+    grid-template-columns: 1.45fr 1.05fr auto 44px 44px !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  .hf-btn {
+    height: 38px !important; min-height: 38px !important;
+    padding: 0 8px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important; font-weight: 800 !important;
+    white-space: nowrap;
+  }
+  .hf-btn.hf-ico { padding: 0 !important; font-size: 18px !important; }
+  .hf-btn.hf-map { background: #eff6ff; border: 1.5px solid #93c5fd; color: #1d4ed8; }
+  .hf-clock-pill {
+    height: 38px; padding: 0 9px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1;
+    font-size: 14px; font-weight: 900; color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+
 </style>
 </head>
 <body>
@@ -939,7 +1015,7 @@
   <button id="btnZoomOut" type="button" aria-label="Rauszoomen">−</button>
 </div>
 
-<!-- v2.4 MINIMAL IN-FLIGHT HUD -->
+<!-- v2.4.3 SMART COCKPIT IN-FLIGHT HUD -->
 <div class="hud-flight" id="hudFlight">
   <div class="hf-nums">
     <div class="hf-cell hf-alt">
@@ -951,19 +1027,20 @@
       <div class="hf-val"><span id="spdVal2">—</span><small>km/h</small></div>
     </div>
     <div class="hf-cell hud-hdg hf-kurs" id="kursCell2" role="button" title="Kompass freigeben">
-      <div class="hf-lbl">KURS</div>
+      <div class="hf-lbl">KURS <span id="hdgCard2" class="hdg-card-inline">—</span></div>
       <div class="hf-val hf-kurs-val"><span id="hdgArrow2" class="hdg-arrow">↑</span><span id="hdgDeg2">---°</span></div>
-      <div id="hdgCard2" class="hdg-card">—</div>
     </div>
-    <div class="hf-cell">
-      <div class="hf-lbl">ZEIT</div>
-      <div class="hf-val hf-time" id="clockVal">--:--</div>
+    <div class="hf-cell hf-wind">
+      <div class="hf-lbl">WIND <span id="windStn2" class="wind-stn">Lade…</span></div>
+      <div class="hf-val"><span id="windVal2">—</span><small id="windUnit2">km/h</small></div>
     </div>
   </div>
   <div class="hf-actions">
-    <button id="btnAirspacePill" class="hf-btn hf-as" title="Lufträume &amp; DABS">🛡️ <span id="asActiveBadge2">0</span> <span id="asActiveTxt">aktiv</span></button>
-    <button id="btnCenter2" class="hf-btn" title="GPS starten / Zentrieren (Zoom 15)">🎯</button>
-    <button id="btnMenu2" class="hf-btn" title="Vorflug-Menü">⚙️</button>
+    <button id="btnAirspacePill" class="hf-btn hf-as" title="Lufträume &amp; DABS (automatisch)">🛡️ <span id="asActiveBadge2">0</span> <span id="asActiveTxt">aktiv</span></button>
+    <button id="btnQuickMap" class="hf-btn hf-map" title="Karte wechseln: Satellit / BAZL Segelflugkarte">🛰️ Sat</button>
+    <div class="hf-clock-pill" id="clockVal">--:--</div>
+    <button id="btnCenter2" class="hf-btn hf-ico" title="GPS starten / Zentrieren">🎯</button>
+    <button id="btnMenu2" class="hf-btn hf-ico" title="Vorflug-Menü">⚙️</button>
   </div>
 </div>
 
@@ -2647,6 +2724,56 @@
       else showToast("GPS ist aus");
     };
   })();
+
+  // ===== v2.4.3 SMART BOTTOM HUD: NEAREST LIVE WIND + 1-TAP SAT/BAZL TOGGLE =====
+  (function initSmartHudV243() {
+    const btnQuickMap = document.getElementById("btnQuickMap");
+    let showingBazl = false;
+    if (btnQuickMap) {
+      btnQuickMap.addEventListener("click", () => {
+        showingBazl = !showingBazl;
+        const target = showingBazl ? "segelflug" : "satellite";
+        const radioBtn = document.querySelector(`[data-basemap="${target}"]`);
+        if (radioBtn) radioBtn.click();
+        else if (typeof setBaseMap === "function") setBaseMap(target);
+        btnQuickMap.textContent = showingBazl ? "🗺️ BAZL" : "🛰️ Sat";
+      });
+    }
+    function degToCard(d) {
+      if (d == null || isNaN(d)) return "";
+      const dirs = ["N","NO","O","SO","S","SW","W","NW"];
+      return dirs[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+    }
+    function updateNearestWindHud() {
+      const valEl = document.getElementById("windVal2");
+      const unitEl = document.getElementById("windUnit2");
+      const stnEl = document.getElementById("windStn2");
+      if (!valEl || !stnEl) return;
+      try {
+        const raw = localStorage.getItem(WIND_CACHE_KEY);
+        const list = raw ? (JSON.parse(raw).stations || []) : [];
+        if (!list.length) return;
+        const c = (typeof map !== "undefined" && map) ? map.getCenter() : { lat: 46.695, lng: 7.886 };
+        let best = null, bestD = 1e9;
+        for (const st of list) {
+          const lat = st.lat ?? st.latitude, lon = st.lon ?? st.lng ?? st.longitude;
+          const spd = st.speed ?? st.windSpeed ?? st.kmh ?? st.ff;
+          if (lat == null || lon == null || spd == null || isNaN(spd)) continue;
+          const d = Math.hypot(lat - c.lat, (lon - c.lng) * 0.69);
+          if (d < bestD) { bestD = d; best = { name: st.name || st.station || st.id || "Wind", spd: Math.round(spd), dir: st.dir ?? st.windDir ?? st.dd }; }
+        }
+        if (best) {
+          const card = degToCard(best.dir);
+          valEl.textContent = `${best.spd}`;
+          unitEl.textContent = card ? ` ${card}` : "km/h";
+          stnEl.textContent = best.name.replace(/\s*\(.*\)/, "").slice(0, 10);
+        }
+      } catch (_) {}
+    }
+    setInterval(updateNearestWindHud, 3000);
+    setTimeout(updateNearestWindHud, 1800);
+  })();
+
 })();
 </script>
 </body>
