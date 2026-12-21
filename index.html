@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Flugkarte">
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
-<title>Flugkarte iPhone v2.3 – Live In-Flight Map</title>
+<title>Flugkarte iPhone v2.4 – Live In-Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -730,14 +730,71 @@
     text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* ===== v2.4 burnair Go style ===== */
+  .leaflet-control-attribution { margin-bottom: calc(128px + var(--safe-bottom)) !important; }
+  .zoom-big {
+    position: fixed; right: calc(8px + var(--safe-right)); top: 50%;
+    transform: translateY(-50%); z-index: 885;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .zoom-big button {
+    width: 76px; height: 76px; min-width: 72px; min-height: 72px;
+    border-radius: 20px;
+    border: 2.5px solid rgba(255, 255, 255, 0.75);
+    background: rgba(40, 40, 40, 0.34);
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 52px; font-weight: 300; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 0 4px 0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.55);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+    touch-action: manipulation; -webkit-touch-callout: none;
+    cursor: pointer;
+  }
+  .zoom-big button:active { background: rgba(20, 20, 20, 0.55); }
+  .hud-flight {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0b0f14;
+    padding: 6px calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+    box-shadow: 0 -4px 18px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .hf-nums { display: grid; grid-template-columns: 1.25fr 1fr 1.15fr 0.9fr; align-items: end; gap: 4px; }
+  .hf-cell { display: flex; flex-direction: column; align-items: center; line-height: 1; min-width: 0; border: 0; padding: 0; }
+  .hf-alt { align-items: flex-start; padding-left: 4px; }
+  .hf-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #475569; margin-bottom: 2px; display: flex; gap: 4px; align-items: center; }
+  .hf-val { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: #05080c; white-space: nowrap; display: flex; align-items: baseline; }
+  .hf-val small { font-size: 15px; font-weight: 800; margin-left: 2px; color: #1e293b; }
+  .hf-kurs-val { font-size: 28px; align-items: center; gap: 2px; }
+  .hf-kurs .hdg-arrow { color: #0369a1; font-size: 20px; width: 20px; height: 20px; }
+  .hf-kurs .hdg-card { color: #0369a1; font-size: 12px; margin-top: 1px; }
+  .hf-kurs { border-radius: 10px; }
+  .hf-time { font-size: 26px; padding-bottom: 4px; }
+  .hud-flight .gps-pill { background: #e2e8f0; color: #334155; }
+  .hud-flight .gps-pill.live { background: #bbf7d0; color: #14532d; }
+  .hud-flight .gps-pill.demo { background: #fde68a; color: #78350f; }
+  .hud-flight .gps-pill.err { background: #fecaca; color: #7f1d1d; }
+  .hf-actions { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
+  .hf-btn {
+    min-height: 44px; border-radius: 12px; border: 1.5px solid #cbd5e1;
+    background: #f1f5f9; color: #0b0f14; font-size: 18px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    touch-action: manipulation; cursor: pointer;
+  }
+  .hf-btn:active { background: #e2e8f0; }
+  .hf-as { font-size: 15px; border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+  .hf-as.clear { border-color: #16a34a; background: #dcfce7; color: #14532d; }
+  .recenter-btn { bottom: calc(140px + var(--safe-bottom)); }
+  #preflightLayers { background: rgba(255,255,255,0.04); border-color: var(--border-hud); box-shadow: none; }
 </style>
 </head>
 <body>
 
 <div id="map"></div>
 
-<!-- TOP IN-FLIGHT HUD -->
-<div class="hud-top">
+<!-- TOP IN-FLIGHT HUD (v2.4: moved to bottom) -->
+<div class="hud-top" id="hudTopOld" style="display:none">
   <div class="hud-bar">
     <div class="hud-alt">
       <div class="hud-label">
@@ -758,17 +815,13 @@
 
     <div class="hud-right">
       <div id="spdVal" class="spd-pill">— km/h</div>
-      <button id="btnWindRefresh" class="btn-refresh" title="Live-Wind jetzt aktualisieren">
-        <span class="spin-ico">🔄</span> <span id="windTime">--:--</span>
-      </button>
     </div>
   </div>
 </div>
 
-<!-- RIGHT FLOATING CONTROLS -->
-<div class="fab-col">
+<!-- RIGHT FLOATING CONTROLS (v2.4 hidden) -->
+<div class="fab-col" style="display:none">
   <button id="btnGps" class="fab" title="Live-GPS & Auto-Zentrieren">📍</button>
-  <button id="btnWake" class="fab" title="Bildschirm wach halten">☀️</button>
   <button id="btnAirspaceSheet" class="fab" title="Lufträume & DABS">
     🛡️<span id="asActiveBadge" class="fab-badge">0</span>
   </button>
@@ -778,16 +831,6 @@
 <!-- FLOATING RE-CENTER BUTTON -->
 <button id="btnRecenter" class="recenter-btn">🎯 Zentrieren</button>
 
-<!-- BOTTOM QUICK-LAYER BAR -->
-<div class="hud-bottom">
-  <div class="layer-bar">
-    <button id="togCable" class="layer-btn on cable"><span class="ico">⚡</span><span>Kabel</span></button>
-    <button id="togKk7" class="layer-btn on kk7"><span class="ico">🔥</span><span>kk7</span></button>
-    <button id="togWind" class="layer-btn on wind"><span class="ico">🌬️</span><span>Wind</span></button>
-    <button id="togAirspace" class="layer-btn on"><span class="ico">🛡️</span><span>Luftraum</span></button>
-    <button id="togTakeoffs" class="layer-btn"><span class="ico">⛰️</span><span>Start</span></button>
-  </div>
-</div>
 
 <!-- BACKDROP -->
 <div id="sheetBackdrop" class="sheet-backdrop"></div>
@@ -830,6 +873,24 @@
     <button class="sheet-close" data-close>✕</button>
   </div>
 
+  <div class="section-lbl">Vorflug-Ebenen (im Flug fix)</div>
+  <div class="layer-bar" id="preflightLayers">
+    <button id="togCable" class="layer-btn on cable"><span class="ico">⚡</span><span>Kabel</span></button>
+    <button id="togKk7" class="layer-btn on kk7"><span class="ico">🔥</span><span>kk7</span></button>
+    <button id="togWind" class="layer-btn on wind"><span class="ico">🌬️</span><span>Wind</span></button>
+    <button id="togAirspace" class="layer-btn on"><span class="ico">🛡️</span><span>Luftraum</span></button>
+    <button id="togTakeoffs" class="layer-btn"><span class="ico">⛰️</span><span>Start</span></button>
+  </div>
+
+  <div class="section-lbl">Flug &amp; Gerät</div>
+  <div class="seg-grid">
+    <button id="btnWake" class="seg-btn">☀️ Bildschirm wach</button>
+    <button id="btnWindRefresh" class="seg-btn" title="Live-Wind jetzt aktualisieren">
+        <span class="spin-ico">🔄</span> <span id="windTime">--:--</span>
+      </button>
+    <button id="btnGpsStop" class="seg-btn">📍 GPS stoppen</button>
+  </div>
+
   <div class="section-lbl">Hintergrundkarte</div>
   <div class="seg-grid" id="baseMapGrid">
     <button class="seg-btn" data-base="pixel">🗺️ Swisstopo</button>
@@ -869,6 +930,40 @@
   <div style="margin-top:10px;font-size:11px;color:#94a3b8;line-height:1.45;">
     <strong>Datenquellen:</strong> Lufträume 1:1: <strong>SHV/FSVL Airspace API v2</strong> (279 offizielle CH-Lufträume inkl. CTR, TMA, FIZ, RMZ, AWY, Rega/Heliport- &amp; Flugplatz-Zonen, LSR/LSD) · BAZL Segelflugkarte WMTS (<code>ch.bazl.segelflugkarte</code>) · Heliports/Rega/GLP: BAZL · Swisstopo WMTS · BAZL Kabel WMS (<code>ch.bazl.luftfahrthindernis</code>) · thermal.kk7.ch · MeteoSwiss (alle CH-Stationen) + winds.mobi (Holfuy, SLF/IMIS Hochgebirge, Pioupiou, Windline; Auto-Refresh alle 5 Min · 1-Tap 🔄).<br>
     <strong>Hinweis:</strong> Akustische Kabel-/Luftraumwarnungen bleiben auf dem XC Tracer; diese Karte dient als visuelle Orientierung im Vordergrund.
+  </div>
+</div>
+
+<!-- v2.4 BIG ZOOM BUTTONS (burnair Go style) -->
+<div class="zoom-big" aria-label="Zoom">
+  <button id="btnZoomIn" type="button" aria-label="Reinzoomen">+</button>
+  <button id="btnZoomOut" type="button" aria-label="Rauszoomen">−</button>
+</div>
+
+<!-- v2.4 MINIMAL IN-FLIGHT HUD -->
+<div class="hud-flight" id="hudFlight">
+  <div class="hf-nums">
+    <div class="hf-cell hf-alt">
+      <div class="hf-lbl">HÖHE <span id="gpsPill2" class="gps-pill">GPS</span></div>
+      <div class="hf-val"><span id="altVal2">—</span><small>m</small></div>
+    </div>
+    <div class="hf-cell">
+      <div class="hf-lbl">SPEED</div>
+      <div class="hf-val"><span id="spdVal2">—</span><small>km/h</small></div>
+    </div>
+    <div class="hf-cell hud-hdg hf-kurs" id="kursCell2" role="button" title="Kompass freigeben">
+      <div class="hf-lbl">KURS</div>
+      <div class="hf-val hf-kurs-val"><span id="hdgArrow2" class="hdg-arrow">↑</span><span id="hdgDeg2">---°</span></div>
+      <div id="hdgCard2" class="hdg-card">—</div>
+    </div>
+    <div class="hf-cell">
+      <div class="hf-lbl">ZEIT</div>
+      <div class="hf-val hf-time" id="clockVal">--:--</div>
+    </div>
+  </div>
+  <div class="hf-actions">
+    <button id="btnAirspacePill" class="hf-btn hf-as" title="Lufträume &amp; DABS">🛡️ <span id="asActiveBadge2">0</span> <span id="asActiveTxt">aktiv</span></button>
+    <button id="btnCenter2" class="hf-btn" title="GPS starten / Zentrieren (Zoom 15)">🎯</button>
+    <button id="btnMenu2" class="hf-btn" title="Vorflug-Menü">⚙️</button>
   </div>
 </div>
 
@@ -915,7 +1010,7 @@
   // ===== MAP INIT =====
   const map = L.map("map", {
     center: [46.705, 7.960],
-    zoom: 11,
+    zoom: 15,
     zoomControl: false,
     preferCanvas: true
   });
@@ -2452,6 +2547,79 @@
   window.addEventListener("pageshow", () => {
     if (Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true);
   });
+
+  // ===== v2.4 burnair-Go UX =====
+  (function () {
+    const zi = document.getElementById("btnZoomIn"), zo = document.getElementById("btnZoomOut");
+    let userZoomed = false;
+    const bindZoom = (el, d) => {
+      let last = 0;
+      const go = (e) => { e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - last < 180) return; last = t; userZoomed = true; if (d > 0) map.zoomIn(1); else map.zoomOut(1); };
+      el.addEventListener("pointerdown", go);
+      el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
+    };
+    bindZoom(zi, 1); bindZoom(zo, -1);
+    L.DomEvent.disableClickPropagation(zi.parentNode);
+    L.DomEvent.disableScrollPropagation(zi.parentNode);
+    L.DomEvent.disableClickPropagation(document.getElementById("hudFlight"));
+
+    const pairs = [["altVal", "altVal2"], ["hdgDeg", "hdgDeg2"], ["hdgCard", "hdgCard2"], ["gpsPill", "gpsPill2"]];
+    const sync = () => {
+      for (const [a, b] of pairs) {
+        const ea = document.getElementById(a), eb = document.getElementById(b);
+        if (!ea || !eb) continue;
+        if (eb.textContent !== ea.textContent) eb.textContent = ea.textContent;
+        if (a === "gpsPill" && eb.className !== ea.className) eb.className = ea.className;
+      }
+      const sp = document.getElementById("spdVal"), sp2 = document.getElementById("spdVal2");
+      const v = sp.textContent.replace(/\s*km\/h/, "").trim() || "—";
+      if (sp2.textContent !== v) sp2.textContent = v;
+      const ar = document.getElementById("hdgArrow"), ar2 = document.getElementById("hdgArrow2");
+      if (ar.style.transform !== ar2.style.transform) ar2.style.transform = ar.style.transform;
+      const bd = document.getElementById("asActiveBadge"), bd2 = document.getElementById("asActiveBadge2");
+      if (bd2.textContent !== bd.textContent) bd2.textContent = bd.textContent;
+      document.getElementById("btnAirspacePill").classList.toggle("clear", bd.classList.contains("all-clear"));
+    };
+    setInterval(sync, 250); sync();
+
+    const clock = () => {
+      document.getElementById("clockVal").textContent = new Date().toLocaleTimeString("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" });
+    };
+    clock(); setInterval(clock, 10000);
+
+    document.getElementById("kursCell2").addEventListener("click", () => {
+      const k = document.querySelector("#hudTopOld .hud-hdg"); if (k) k.click();
+    });
+    document.getElementById("btnAirspacePill").onclick = () => document.getElementById("btnAirspaceSheet").click();
+    document.getElementById("btnMenu2").onclick = () => document.getElementById("btnMenuSheet").click();
+
+    map.getContainer().addEventListener("wheel", () => { userZoomed = true; }, { passive: true });
+    let touches = 0;
+    map.getContainer().addEventListener("touchstart", (e) => { if (e.touches.length >= 2) touches = 2; }, { passive: true });
+    map.on("zoomend", () => { if (touches >= 2) { userZoomed = true; touches = 0; } });
+
+    document.getElementById("btnCenter2").onclick = () => {
+      startCompass();
+      const gpsBtn = document.getElementById("btnGps");
+      if (gpsWatchId == null && demoTimer == null) {
+        gpsBtn.click();
+        if (!userZoomed) map.setZoom(15);
+        return;
+      }
+      autoFollow = true;
+      if (gliderMarker) {
+        if (!userZoomed && map.getZoom() !== 15) map.setView(gliderMarker.getLatLng(), 15, { animate: true });
+        else map.panTo(gliderMarker.getLatLng(), { animate: true, duration: 0.35 });
+      }
+      syncRecenterButton();
+      showToast("Auto-Zentrieren aktiv");
+    };
+    document.getElementById("btnGpsStop").onclick = () => {
+      if (gpsWatchId != null) { stopGps(); showToast("GPS gestoppt"); }
+      else if (demoTimer != null) { stopDemoFlight(); showToast("Demo-Flug gestoppt"); }
+      else showToast("GPS ist aus");
+    };
+  })();
 })();
 </script>
 </body>
