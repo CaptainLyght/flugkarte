@@ -249,7 +249,7 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 var $ = function(id){ return document.getElementById(id); };
 function num(v){ var n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; }
 function fmt(n, d){ d = (d === undefined) ? 1 : d; return Number(n).toLocaleString("de-CH", {minimumFractionDigits:d, maximumFractionDigits:d}); }
-function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&#34;","'":"&#39;"}[c]; }); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 var toastT = null;
 function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 2200); }
 function prepCanvas(cv){
