@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
 <style>
   :root {
     --bg-hud: rgba(9, 13, 20, 0.91);
@@ -746,13 +747,13 @@
   }
   .zoom-big button {
     pointer-events: auto;
-    width: 44vw; max-width: 185px;
-    height: 155px;
+    width: 48vw; max-width: 225px;
+    height: 235px;
     border-radius: 28px;
     border: none;
     background: transparent;
     color: rgba(255, 255, 255, 0.62);
-    font-size: 148px; font-weight: 300; line-height: 1;
+    font-size: 250px; font-weight: 200; line-height: 1;
     display: flex; align-items: center; justify-content: center;
     padding: 0 0 14px 0;
     text-shadow: 0 0 16px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.7);
@@ -861,6 +862,34 @@
     border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1;
     font-size: 14px; font-weight: 900; color: #0f172a;
     font-variant-numeric: tabular-nums;
+  }
+
+
+  /* v2.5 Heading-Up / Track-Up & 2-Finger Rotation Compass Pill */
+  .rot-pill {
+    position: fixed;
+    top: calc(10px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 890;
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255,255,255,0.65);
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.04em;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 3px 12px rgba(0,0,0,0.38);
+    touch-action: manipulation; cursor: pointer;
+  }
+  .rot-pill.mode-course { border-color: #38bdf8; background: rgba(2, 132, 199, 0.82); }
+  .rot-pill.mode-manual { border-color: #fbbf24; background: rgba(180, 83, 9, 0.82); }
+  .rot-needle {
+    display: inline-block;
+    color: #f87171;
+    font-size: 13px; line-height: 1;
+    transition: transform 0.12s linear;
   }
 
 </style>
@@ -1015,6 +1044,13 @@
   <button id="btnZoomOut" type="button" aria-label="Rauszoomen">−</button>
 </div>
 
+
+<!-- v2.5 ROTATION / NORTH COMPASS PILL (top-center, between + and -) -->
+<button id="btnRotMode" type="button" class="rot-pill" title="Kartenrichtung: Flugrichtung / Nord oben">
+  <span id="rotNeedle" class="rot-needle">▲</span>
+  <span id="rotLabel">KURS ↑</span>
+</button>
+
 <!-- v2.4.3 SMART COCKPIT IN-FLIGHT HUD -->
 <div class="hud-flight" id="hudFlight">
   <div class="hf-nums">
@@ -1089,7 +1125,12 @@
     center: [46.705, 7.960],
     zoom: 15,
     zoomControl: false,
-    preferCanvas: true
+    preferCanvas: true,
+    rotate: true,
+    touchRotate: true,
+    shiftKeyRotate: true,
+    rotateControl: false,
+    bearing: 0
   });
 
   const baseLayers = {
@@ -1131,7 +1172,7 @@
     if (!map.hasLayer(cableLayer)) return;
     const sz = map.getSize();
     if (!sz || sz.x < 10 || sz.y < 10) return;
-    const padPx = 90;
+    const padPx = 220;
     const nwPt = map.containerPointToLayerPoint([0, -padPx]);
     const sePt = map.containerPointToLayerPoint([sz.x, sz.y + padPx]);
     const nw = map.layerPointToLatLng(nwPt);
@@ -2772,6 +2813,127 @@
     }
     setInterval(updateNearestWindHud, 3000);
     setTimeout(updateNearestWindHud, 1800);
+  })();
+
+
+  // ===== v2.5 HEADING-UP / TRACK-UP ROTATION ENGINE + 2-FINGER MANUAL ROTATE =====
+  (function initHeadingUpV25() {
+    let rotMode = "course"; // "course" (Flugrichtung oben) | "north" (Nord oben) | "manual" (2-Finger)
+    let curBearing = 0;
+    let targetBearing = 0;
+    let isInternalRot = false;
+    let rafId = null;
+
+    const btnRot = document.getElementById("btnRotMode");
+    const rotNeedle = document.getElementById("rotNeedle");
+    const rotLabel = document.getElementById("rotLabel");
+
+    function normDeg(a) { return ((a % 360) + 360) % 360; }
+    function shortestDelta(from, to) {
+      let d = normDeg(to) - normDeg(from);
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      return d;
+    }
+
+    function updateRotUI() {
+      if (!btnRot) return;
+      btnRot.classList.toggle("mode-course", rotMode === "course");
+      btnRot.classList.toggle("mode-manual", rotMode === "manual");
+      if (rotLabel) {
+        rotLabel.textContent = rotMode === "course" ? "KURS ↑" : (rotMode === "north" ? "NORD ↑" : "FREI ↻");
+      }
+      if (rotNeedle) {
+        rotNeedle.style.transform = `rotate(${Math.round(curBearing)}deg)`;
+      }
+    }
+
+    function applyBearing(b) {
+      if (typeof map.setBearing !== "function") return;
+      isInternalRot = true;
+      curBearing = normDeg(b);
+      map.setBearing(curBearing);
+      const arrowSvg = document.querySelector(".pilot-arrow svg, .gps-arrow svg, #pilotMarkerArrow");
+      if (arrowSvg && typeof lastHeading === "number" && isFinite(lastHeading)) {
+        const rel = rotMode === "course" ? 0 : normDeg(lastHeading + curBearing);
+        arrowSvg.style.transform = `rotate(${Math.round(rel)}deg)`;
+      }
+      if (rotNeedle) rotNeedle.style.transform = `rotate(${Math.round(curBearing)}deg)`;
+      setTimeout(() => { isInternalRot = false; }, 0);
+    }
+
+    function tickSmooth() {
+      if (rotMode === "manual") { rafId = null; return; }
+      const diff = shortestDelta(curBearing, targetBearing);
+      if (Math.abs(diff) < 0.35) {
+        applyBearing(targetBearing);
+        rafId = null;
+        return;
+      }
+      applyBearing(curBearing + diff * 0.22);
+      rafId = requestAnimationFrame(tickSmooth);
+    }
+
+    function setTargetBearing(b) {
+      targetBearing = normDeg(b);
+      if (!rafId) rafId = requestAnimationFrame(tickSmooth);
+    }
+
+    window.__setHeadingUp = function(headingDeg) {
+      if (rotMode !== "course" || headingDeg == null || isNaN(headingDeg)) return;
+      setTargetBearing(360 - headingDeg);
+    };
+    window.__setRotMode = function(m) {
+      rotMode = m;
+      if (m === "north") setTargetBearing(0);
+      else if (m === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
+        setTargetBearing(360 - lastHeading);
+      }
+      updateRotUI();
+    };
+    window.__getBearing = () => (typeof map.getBearing === "function" ? map.getBearing() : -1);
+
+    map.on("rotate", () => {
+      if (isInternalRot) return;
+      if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
+      if (rotMode !== "manual") {
+        rotMode = "manual";
+        updateRotUI();
+      } else if (rotNeedle) {
+        rotNeedle.style.transform = `rotate(${Math.round(curBearing)}deg)`;
+      }
+    });
+
+    let prevFed = null;
+    setInterval(() => {
+      if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
+        if (prevFed === null || Math.abs(shortestDelta(prevFed, lastHeading)) >= 1.0) {
+          prevFed = lastHeading;
+          window.__setHeadingUp(lastHeading);
+        }
+      }
+    }, 180);
+
+    function cycleRotMode() {
+      if (typeof startCompass === "function") { try { startCompass(); } catch (_) {} }
+      if (rotMode === "course") {
+        window.__setRotMode("north");
+        if (typeof showToast === "function") showToast("🧭 Nord oben");
+      } else {
+        window.__setRotMode("course");
+        if (typeof showToast === "function") showToast("🧭 Karte dreht in Flugrichtung");
+      }
+    }
+    if (btnRot) btnRot.addEventListener("click", cycleRotMode);
+    const kursCell = document.getElementById("kursCell2");
+    if (kursCell) kursCell.addEventListener("click", cycleRotMode);
+
+    const btnC2 = document.getElementById("btnCenter2");
+    if (btnC2) btnC2.addEventListener("click", () => {
+      if (rotMode === "manual") window.__setRotMode("course");
+    });
+
+    updateRotUI();
   })();
 
 })();
