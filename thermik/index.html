@@ -142,6 +142,14 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 22px);transform:translate(-50%,20px);background:#1d2b3d;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .hidden{display:none!important}
+.kurz-fazit{border:1px solid rgba(148,163,184,.45);border-left:5px solid #2563eb;border-radius:12px;padding:9px 11px;background:rgba(148,163,184,.10);margin:0 0 2px}
+.kurz-fazit .kf-hd{font-weight:800;font-size:12.5px;margin-bottom:4px;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.kurz-fazit .kf-hd small{font-weight:600;opacity:.7;font-size:10.5px}
+.kurz-fazit p{margin:3px 0;font-size:12.5px;line-height:1.38}
+.kurz-fazit .kf-fazit{margin-top:5px}
+#kurzWrap{margin:0 0 8px}
+#kurzWrap:empty{display:none}
+.shv-link{color:#7dd3fc}
 </style>
 </head>
 <body>
@@ -161,7 +169,8 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
   <!-- ================= OVERVIEW ================= -->
   <section id="viewOverview">
     <div class="card">
-      <h2>Schweiz · 16 Flugregionen <small id="mapDayLbl"></small></h2>
+      <h2>Schweiz · 17 Flugregionen <small id="mapDayLbl"></small></h2>
+      <div style="margin:-4px 0 8px"><a class="shv-link" href="https://www.shv-fsvl.ch/sicherheit/wetter/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;border:1px solid rgba(56,189,248,.5);text-decoration:none">🪂 SHV Flugwetter ↗</a></div>
       <svg id="chMap" viewBox="0 0 360 214" role="img" aria-label="Schweizer Flugregionen"></svg>
       <div class="legend">
         <span><i style="background:#22c55e"></i>Top XC</span>
@@ -181,6 +190,7 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
   <section id="viewDetail" class="hidden">
     <div class="chips" id="regChips"></div>
     <div class="dhead"><b id="detName">–</b><span class="small muted" id="detSub"></span></div>
+    <div id="kurzWrap"></div>
     <div id="wxGoNoGo"></div>
     <div class="kpis" id="wxKpi"></div>
 
@@ -277,7 +287,7 @@ function bearingDeg(a, b){
   return (Math.atan2(y, x) / r + 360) % 360;
 }
 
-/* ================= v6: Burnair-Style 16 Swiss Regions + Honest Thermal Physics + 5-Day Multi-Model ================= */
+/* ================= v6: Burnair-Style 17 Swiss Regions + Honest Thermal Physics + 5-Day Multi-Model ================= */
 var WX_KEY = "thermikIphone.wx.v6";
 var REFRESH_MS = 5 * 60 * 60 * 1000; // 5 Stunden
 
@@ -291,6 +301,9 @@ var REGIONS = [
   { id:"bo_kan", name:"Kandersteg / Adelboden / Simmental", short:"Kandersteg", lat:46.50, lon:7.64, elev:1750, foehn:"S",
     stations:["ABO","BOL","KOP","THU","INT"],
     poly:[[46.72,7.28],[46.74,7.70],[46.43,7.76],[46.41,7.32]] },
+  { id:"emmental", name:"Emmental / Napf / Marbachegg", short:"Emmental", lat:46.94, lon:7.88, elev:1450, foehn:"S",
+    stations:["NAP","LUZ","BER","THU","PIL","LANG"],
+    poly:[[46.80,7.62],[46.88,7.60],[47.06,7.66],[47.07,7.96],[46.86,7.98],[46.79,7.86]] },
   { id:"zs_luz", name:"Luzern / Pilatus / Rigi", short:"Luzern", lat:46.98, lon:8.26, elev:1550, foehn:"S",
     stations:["PIL","LUZ","NAP","CHZ","GIH","ENG"],
     poly:[[47.18,7.94],[47.18,8.62],[46.88,8.62],[46.88,7.94]] },
@@ -648,7 +661,7 @@ function updateWxMeta(){
   var latest = Math.max(c.ts || 0, c.windTs || 0, APP.live.ts || 0);
   var el = $("wxMeta");
   el.classList.toggle("err", !!WX.lastErr && !WX.loading);
-  if (WX.loading) el.textContent = "⏳ Lade 16 Regionen · 5 Tage · Multi-Modell…";
+  if (WX.loading) el.textContent = "⏳ Lade 17 Regionen · 5 Tage · Multi-Modell…";
   else if (WX.lastErr) el.textContent = "⚠️ " + WX.lastErr + (c.ts ? " · Stand " + fmtHM(c.ts) : "");
   else if (latest) el.textContent = "Stand " + fmtHM(latest) + " · Auto alle 5 h";
   else el.textContent = "Noch nicht geladen · 🔄 tippen";
@@ -694,6 +707,7 @@ var MAP_LBL = {
   bo_int: ["Interlaken", -13, -14, "end"],
   bo_mei: ["Meiringen", 13, 19, "start"],
   bo_kan: ["Kandersteg", -25, 15, "end"],
+  emmental: ["Emmental", -4, -17, "end"],
   zs_luz: ["Luzern", 0, -16, "middle"],
   zs_eng: ["Engelberg", 14, 3.5, "start"],
   vs_ob: ["Oberwallis", 13, 16, "start"],
@@ -848,6 +862,7 @@ function renderEnsemble(reg){
 
 /* ---------- Meteogram (v6 BLH/LCL/Thermik + 850/700 wind panel, retina, touch) ---------- */
 var METEO_ROWS = [];
+function refreshKurzOnPick(){ if (APP.view === "detail") { var w = $("kurzWrap"); if (w && APP.meteoIdx != null && METEO_ROWS[APP.meteoIdx]) { var reg = curReg(); var d = WX.cache.regions && WX.cache.regions[reg.id]; var rows = d ? computeRegionDay(d, reg, WX.day) : []; if (rows.length) { var rr = METEO_ROWS[APP.meteoIdx]; w.innerHTML = kurzFazitHtml(reg, rows, (rows.find(function(r){ return r.hr === rr.hr; }) || rows[0]), summarizeDay(rows, reg, WX.day), rr.hr); } } } }
 function drawMeteo(rows){
   var cv = $("cvMeteo"); if (!cv) return;
   METEO_ROWS = rows || [];
@@ -934,7 +949,7 @@ function meteoReadout(){
     var x = (e.clientX - rect.left);
     var i = Math.floor((x - g.padL) / ((rect.width - g.padL - g.padR) / g.n));
     APP.meteoIdx = Math.max(0, Math.min(g.n - 1, i));
-    drawMeteo(METEO_ROWS); meteoReadout();
+    drawMeteo(METEO_ROWS); meteoReadout(); refreshKurzOnPick();
   }
   cv.addEventListener("pointerdown", pick);
   cv.addEventListener("pointermove", function(e){ if (e.buttons || e.pointerType === "touch") { if (APP.meteoIdx != null) pick(e); } });
@@ -1088,6 +1103,50 @@ function setSeg(seg){
   document.querySelectorAll("#viewDetail [data-pane]").forEach(function(p){ p.classList.toggle("hidden", p.dataset.pane !== seg); });
   if (seg === "prog") requestAnimationFrame(function(){ drawMeteo(METEO_ROWS); });
 }
+
+/* ================= v7.1: Kompakter Piloten-Kurztext «Kurz-Fazit auf einen Blick» ================= */
+function kurzFazitHtml(reg, rows, hrRow, sum, hour){
+  if (!hrRow) return "";
+  var hh = String(hour != null ? hour : hrRow.hr).padStart(2, "0") + ":00";
+  var lapse = hrRow.lapse != null ? hrRow.lapse : 0.60;
+  var lapseTxt = "−" + fmt(lapse, 2) + " °C/100 m";
+  var stab = lapse >= 0.75 ? "labil" : lapse >= 0.55 ? "bedingt labil" : lapse >= 0.45 ? "stabil" : "sehr stabil / Inversion";
+  var sky = hrRow.precip >= 0.2 ? ", Niederschlag" : (hrRow.cc >= 85 || hrRow.sunPct < 15) ? ", bedeckt" : hrRow.cc >= 50 ? ", bewölkt" : ", sonnig";
+  var base = Math.max(hrRow.blhMsl || 0, 0);
+  var baseTxt = String(Math.round(base / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  var peak = sum && sum.maxClimb != null ? sum.maxClimb : hrRow.climb;
+  var th = "Thermik um " + hh + ": " + fmt(hrRow.climb, 1) + " m/s (Tages-Peak " + fmt(peak, 1) + " m/s) – Temp-Gradient " + lapseTxt + " (" + stab + sky + ") → ";
+  if (hrRow.climb >= 1.8 && lapse >= 0.65) th += "gute, kräftige Thermik bis " + baseTxt + " m Basis!";
+  else if (hrRow.climb >= 0.8) th += "brauchbare Thermik bis ca. " + baseTxt + " m Basis.";
+  else if (hrRow.climb >= 0.4) th += "nur schwache Thermik, eher Abgleiter mit kurzen Aufwindphasen.";
+  else th += "keine brauchbare Thermik, reiner Abgleiter.";
+
+  var w = (hrRow.w800 != null) ? { spd: hrRow.w800, dir: hrRow.wd800 } : { spd: hrRow.w850, dir: hrRow.wd850 };
+  var wWord = w.spd < 15 ? "schwach" : w.spd < 25 ? "mässig" : w.spd < 35 ? "kräftig" : "stark";
+  var dp = foehnDeltaP(WX.day);
+  var fTxt = dp == null ? "Föhn ΔP –" : "Föhn ΔP " + (dp < 0 ? "−" : "+") + fmt(Math.abs(dp), 1) + " hPa (" +
+    (dp >= 8 ? "starker Südföhn" : dp >= 4 ? "Südföhn-Tendenz" : dp <= -8 ? "starker Nordföhn" : dp <= -4 ? "Nordföhn-Tendenz" : "kein Föhn") + ")";
+  var wi = "Höhenwind auf 2000 m " + wWord + " (" + w.spd + " km/h " + degToDir(w.dir) + ", Böen " + hrRow.wg10 + " km/h), " + fTxt + ".";
+
+  var foehnHere = dp != null && ((reg.foehn === "S" && dp >= 5) || (reg.foehn === "N" && dp <= -5));
+  var fz;
+  if (hrRow.precip >= 0.3 || hrRow.pp >= 65) fz = "Fazit: Nicht starten – Niederschlag.";
+  else if (hrRow.wg10 >= 38 || hrRow.w850 >= 35 || w.spd >= 35 || hrRow.w700 >= 50) fz = "Fazit: Vorsicht Starkwind – nicht starten.";
+  else if (foehnHere && Math.abs(dp) >= 8) fz = "Fazit: Vorsicht Föhn – nicht starten.";
+  else if (hrRow.inCloud) fz = "Fazit: Vorsicht – Nebel/Wolken am Start, nicht starten.";
+  else if (foehnHere) fz = "Fazit: Vorsicht Föhn-Tendenz – nur mit Erfahrung und genauer Windbeobachtung starten.";
+  else if (sum && sum.tier === "xc" && hrRow.climb >= 1.2) fz = "Fazit: Guter XC-Tag – startbar, Thermik trägt bis " + baseTxt + " m.";
+  else if (hrRow.climb >= 0.8) fz = "Fazit: Startbar – Thermik vorhanden, gutes lokales Thermikfliegen.";
+  else if (hrRow.climb >= 0.4) fz = "Fazit: Startbar – schwache Thermik, eher kurze Flüge.";
+  else fz = "Fazit: Startbar als Abgleiter – keine Thermik zum Aufdrehen einplanen.";
+  if (sum && sum.tier === "no" && fz.indexOf("nicht starten") < 0 && fz.indexOf("Nicht starten") < 0) fz = "Fazit: Heute (10–16h) nicht fliegbar – " + String(sum.reason || "").replace(/^Nicht fliegbar:\s*/, "") + ".";
+
+  var col = sum ? (sum.tier === "xc" ? "#16a34a" : sum.tier === "th" ? "#d97706" : sum.tier === "no" ? "#dc2626" : "#2563eb") : "#64748b";
+  return '<div class="kurz-fazit" id="kurzFazit" style="border-left-color:' + col + '">' +
+    '<div class="kf-hd">✈️ Kurz-Fazit auf einen Blick <small>' + esc(reg.short) + ' · ' + hh + '</small></div>' +
+    '<p>' + esc(th) + '</p><p>' + esc(wi) + '</p><p class="kf-fazit"><b>' + esc(fz) + '</b></p></div>';
+}
+
 function renderDetail(){
   var reg = curReg();
   $("appTitle").textContent = reg.short;
@@ -1103,6 +1162,7 @@ function renderDetail(){
     $("detSub").textContent = "";
     $("wxGoNoGo").innerHTML = '<div class="gonogo go-muted"><div class="gt">' + (WX.loading ? "⏳ Lade Prognose…" : "Keine Daten") + '</div><div class="gr muted">' + esc(WX.lastErr || "Tippe oben auf 🔄 Jetzt, um die Prognose zu laden.") + '</div></div>';
     $("wxKpi").innerHTML = "";
+    $("kurzWrap").innerHTML = "";
     $("wxTable").innerHTML = ""; $("windMatrix").innerHTML = ""; $("gradMatrix").innerHTML = "";
     METEO_ROWS = [];
     return;
@@ -1110,6 +1170,10 @@ function renderDetail(){
   var sum = summarizeDay(rows, reg, WX.day);
   var dayIsoS = (dayRows[0].time || "").slice(0, 10);
   $("detSub").textContent = dayName(dayIsoS) + " · Start ~" + reg.elev + " m";
+  var kHr = null;
+  if (APP.meteoIdx != null && METEO_ROWS[APP.meteoIdx] && rows.indexOf(METEO_ROWS[APP.meteoIdx]) >= 0) kHr = METEO_ROWS[APP.meteoIdx].hr;
+  if (kHr == null) { var nowH = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Zurich", hour: "2-digit", hour12: false })); kHr = (WX.day === 0 && nowH >= 7 && nowH <= 20) ? nowH : 13; }
+  $("kurzWrap").innerHTML = kurzFazitHtml(reg, rows, (rows.find(function(r){ return r.hr === kHr; }) || rows[0]), sum, kHr);
   var noon = rows.find(function(r){ return r.hr === 13; }) || rows[Math.floor(rows.length / 2)];
   var core = rows.filter(function(r){ return r.hr >= 10 && r.hr <= 16; });
   var maxBlh = Math.max.apply(null, core.map(function(r){ return r.blhMsl; }));
@@ -1186,7 +1250,7 @@ $("btnMoreLive").onclick = function(){ APP.liveMore = !APP.liveMore; renderLive(
 
 /* ---------- Loading + 5h auto refresh ---------- */
 function ensureWeather(force){
-  var needWx = force || isCacheStale(WX.cache.ts) || !WX.cache.regions || !WX.cache.regions[WX.regId];
+  var needWx = force || isCacheStale(WX.cache.ts) || !WX.cache.regions || !WX.cache.regions[WX.regId] || REGIONS.some(function(r){ return !WX.cache.regions[r.id]; });
   var reg = curReg();
   var needEns = force || !WX.cache.ens || !WX.cache.ens[reg.id] || isCacheStale(WX.cache.ens[reg.id].ts);
   var liveP = refreshLive(force);
@@ -1198,7 +1262,7 @@ function ensureWeather(force){
   return Promise.all(jobs.concat([liveP])).then(function(){
     WX.loading = false;
     renderThermik();
-    if (force && !WX.lastErr) toast("Aktualisiert: 16 Regionen · 5 Tage · Multi-Modell · Live-Wind");
+    if (force && !WX.lastErr) toast("Aktualisiert: 17 Regionen · 5 Tage · Multi-Modell · Live-Wind");
   });
 }
 function refreshWeather(force){ ensureWeather(!!force); }
