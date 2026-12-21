@@ -1200,39 +1200,70 @@
   }).addTo(map);
 
   // Single-image BAZL cable WMS with padded bottom bbox so the WMS "Last update" stamp sits off-screen
-  // v3.0: 10,881 official BAZL Seile (CABLE_CAR + CATENARY, without power lines) rendered natively on GPU Canvas!
-  const cableCanvasRenderer = L.canvas({ padding: 0.35 });
+  // v3.0.2: Viewport-culled official BAZL Seile (precomputed bboxes -> renders only ~150 local lines at zoom >= 11 in <1ms!)
+  const cableCanvasRenderer = L.canvas({ padding: 0.25 });
   const cableLayer = L.layerGroup().addTo(map);
-  let bazlSeileLoaded = false;
+  let bazlSeileIndex = null;
+  let bazlRenderTimer = null;
+
+  function renderViewportSeile() {
+    if (!bazlSeileIndex || !map.hasLayer(cableLayer)) return;
+    cableLayer.clearLayers();
+    if (map.getZoom() < 11) return; // Instant 60fps when zoomed out to pan across regions!
+    const b = map.getBounds().pad(0.35);
+    const sLat = b.getSouth(), nLat = b.getNorth(), wLng = b.getWest(), eLng = b.getEast();
+    const visible = [];
+    for (let i = 0; i < bazlSeileIndex.length; i++) {
+      const it = bazlSeileIndex[i];
+      if (it.maxLat < sLat || it.minLat > nLat || it.maxLng < wLng || it.minLng > eLng) continue;
+      visible.push(it.pts);
+    }
+    if (!visible.length) return;
+    L.polyline(visible, {
+      renderer: cableCanvasRenderer,
+      color: "#000000",
+      weight: 4.8,
+      opacity: 0.65,
+      smoothFactor: 1.5,
+      interactive: false
+    }).addTo(cableLayer);
+    L.polyline(visible, {
+      renderer: cableCanvasRenderer,
+      color: "#ff1e8a",
+      weight: 2.6,
+      opacity: 0.96,
+      smoothFactor: 1.5,
+      interactive: false
+    }).addTo(cableLayer);
+  }
+  function scheduleViewportSeile() {
+    clearTimeout(bazlRenderTimer);
+    bazlRenderTimer = setTimeout(renderViewportSeile, 120);
+  }
   async function loadBazlVectorSeile() {
-    if (bazlSeileLoaded) return;
+    if (bazlSeileIndex) { renderViewportSeile(); return; }
     try {
       const res = await fetch("./bazl-seile.json?v=30", { cache: "default" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       const lines = data.seile || [];
-      if (!lines.length) return;
-      L.polyline(lines, {
-        renderer: cableCanvasRenderer,
-        color: "#000000",
-        weight: 5.2,
-        opacity: 0.72,
-        smoothFactor: 1.4,
-        interactive: false
-      }).addTo(cableLayer);
-      L.polyline(lines, {
-        renderer: cableCanvasRenderer,
-        color: "#ff1e8a",
-        weight: 2.8,
-        opacity: 0.96,
-        smoothFactor: 1.4,
-        interactive: false
-      }).addTo(cableLayer);
-      bazlSeileLoaded = true;
+      bazlSeileIndex = lines.map(pts => {
+        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+        for (let j = 0; j < pts.length; j++) {
+          const la = pts[j][0], lo = pts[j][1];
+          if (la < minLat) minLat = la;
+          if (la > maxLat) maxLat = la;
+          if (lo < minLng) minLng = lo;
+          if (lo > maxLng) maxLng = lo;
+        }
+        return { minLat, maxLat, minLng, maxLng, pts };
+      });
+      renderViewportSeile();
     } catch (e) {
       console.warn("BAZL vector seile load failed:", e);
     }
   }
+  map.on("moveend zoomend", scheduleViewportSeile);
   loadBazlVectorSeile();
   cableLayer.on("add", loadBazlVectorSeile);
   cableLayer.on("remove", () => { cableLayer.clearLayers(); cableImg = null; });
@@ -3007,7 +3038,16 @@
 
     const btnC2 = document.getElementById("btnCenter2");
     if (btnC2) btnC2.addEventListener("click", () => {
-      if (rotMode === "manual") window.__setRotMode("course");
+      map.stop();
+      if (typeof autoFollow !== "undefined") autoFollow = true;
+      if (typeof gliderMarker !== "undefined" && gliderMarker) {
+        const ll = gliderMarker.getLatLng();
+        map.setView(ll, Math.max(map.getZoom(), 14), { animate: false });
+      }
+      if (typeof startCompass === "function") { try { startCompass(); } catch (_) {} }
+      window.__setRotMode("course");
+      if (typeof syncRecenterButton === "function") syncRecenterButton();
+      if (typeof showToast === "function") showToast("🎯 Zentriert & KURS ↑ aktiv");
     });
 
     updateRotUI();
