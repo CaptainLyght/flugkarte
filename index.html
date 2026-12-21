@@ -1122,7 +1122,7 @@
 
   // ===== MAP INIT =====
   const map = L.map("map", {
-    center: [46.705, 7.960],
+    center: [46.6863, 7.8632],
     zoom: 15,
     zoomControl: false,
     preferCanvas: true,
@@ -1158,8 +1158,8 @@
   const kk7Layer = L.tileLayer("https://thermal.kk7.ch/tiles/thermals_all_all/{z}/{x}/{y}.png", {
     tms: true,
     opacity: 0.65,
-    maxNativeZoom: 13,
-    maxZoom: 18,
+    maxNativeZoom: 12,
+    maxZoom: 19,
     zIndex: 410,
     attribution: "kk7.ch"
   }).addTo(map);
