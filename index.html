@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flugkarte">
+<meta name="theme-color" content="#090d14">
+<meta name="referrer" content="no-referrer">
+<title>Flugkarte iPhone v2.1 – Live In-Flight Map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" crossorigin=""></script>
+<style>
+  :root {
+    --bg-hud: rgba(9, 13, 20, 0.91);
+    --bg-hud-solid: #0b111b;
+    --border-hud: rgba(255, 255, 255, 0.17);
+    --text-main: #f8fafc;
+    --text-dim: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ff2a2a;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #090d14;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  }
+
+  #map {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    z-index: 1;
+    background: #111827;
+  }
+
+  .leaflet-control-zoom { display: none !important; }
+  .leaflet-control-attribution {
+    background: rgba(9, 13, 20, 0.65) !important;
+    color: #94a3b8 !important;
+    font-size: 9px !important;
+    padding: 1px 5px !important;
+    margin-bottom: calc(64px + var(--safe-bottom)) !important;
+    border-radius: 4px;
+  }
+  .leaflet-control-attribution a { color: #cbd5e1 !important; }
+
+  /* ===== TOP IN-FLIGHT HUD ===== */
+  .hud-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 900;
+    padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+    pointer-events: none;
+  }
+
+  .hud-bar {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr auto;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-hud);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-hud);
+    border-radius: 16px;
+    padding: 8px 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .hud-alt {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+    min-width: 0;
+  }
+
+  .hud-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 2px;
+  }
+
+  .gps-pill {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+  }
+  .gps-pill.live { background: rgba(16, 185, 129, 0.28); color: #6ee7b7; }
+  .gps-pill.demo { background: rgba(245, 158, 11, 0.30); color: #fcd34d; }
+  .gps-pill.err { background: rgba(239, 68, 68, 0.30); color: #fca5a5; }
+
+  .alt-value {
+    font-size: 32px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .alt-unit {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-left: 2px;
+  }
+
+  .hud-hdg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0 6px;
+    line-height: 1.05;
+  }
+
+  .hdg-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hdg-arrow {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--accent);
+    transition: transform 0.25s ease-out;
+  }
+
+  .hdg-deg {
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+
+  .hdg-card {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+  }
+
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .spd-pill {
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
+  .btn-refresh {
+    appearance: none;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.16);
+    color: #e0f2fe;
+    border-radius: 9px;
+    padding: 4px 8px;
+    min-height: 28px;
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-refresh:active { transform: scale(0.95); background: rgba(56, 189, 248, 0.3); }
+  .btn-refresh.spinning .spin-ico { display: inline-block; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== RIGHT FLOATING ACTION BUTTONS ===== */
+  .fab-col {
+    position: fixed;
+    right: calc(10px + var(--safe-right));
+    top: calc(96px + var(--safe-top));
+    z-index: 880;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .fab {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--border-hud);
+    background: var(--bg-hud);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #f8fafc;
+    font-size: 21px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    cursor: pointer;
+    position: relative;
+  }
+  .fab:active { transform: scale(0.93); }
+  .fab.active {
+    background: rgba(56, 189, 248, 0.28);
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 6px 18px rgba(0,0,0,0.45);
+  }
+  .fab.wake-on {
+    background: rgba(16, 185, 129, 0.26);
+    border-color: #10b981;
+  }
+  .fab-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #090d14;
+  }
+  .fab-badge.all-clear { background: var(--green); }
+
+  /* ===== FLOATING RE-CENTER BUTTON (WHEN USER PANS AWAY) ===== */
+  .recenter-btn {
+    position: fixed;
+    left: 50%;
+    bottom: calc(74px + var(--safe-bottom));
+    transform: translateX(-50%) scale(0.92);
+    z-index: 890;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 2px solid #38bdf8;
+    background: rgba(9, 13, 20, 0.94);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .recenter-btn.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) scale(1);
+  }
+  .recenter-btn:active { transform: translateX(-50%) scale(0.94); }
+
+  /* ===== BOTTOM QUICK-LAYER BAR ===== */
+  .hud-bottom {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 900;
+    padding: 6px calc(8px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(8px + var(--safe-left));
+    pointer-events: none;
+  }
+
+  .layer-bar {
+    pointer-events: auto;
+    display: flex;
+    gap: 6px;
+    justify-content: space-between;
+    background: var(--bg-hud);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-hud);
+    border-radius: 16px;
+    padding: 5px;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.45);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .layer-bar::-webkit-scrollbar { display: none; }
+
+  .layer-btn {
+    flex: 1 1 0;
+    min-width: 62px;
+    min-height: 44px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.05);
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 4px 3px;
+    white-space: nowrap;
+  }
+  .layer-btn .ico { font-size: 15px; line-height: 1; }
+  .layer-btn.on {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.75);
+    color: #ffffff;
+  }
+  .layer-btn.on.cable {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: rgba(245, 158, 11, 0.8);
+    color: #fef3c7;
+  }
+  .layer-btn.on.kk7 {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: rgba(239, 68, 68, 0.8);
+    color: #fee2e2;
+  }
+  .layer-btn.on.wind {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: rgba(16, 185, 129, 0.8);
+    color: #d1fae5;
+  }
+
+  /* ===== PERMANENT AIRSPACE MAP LABELS ===== */
+  .leaflet-tooltip.airspace-label {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    pointer-events: none;
+  }
+  .leaflet-tooltip.airspace-label::before { display: none !important; }
+
+  .as-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    text-transform: uppercase;
+  }
+  .as-pill .as-sub {
+    font-size: 8.5px;
+    font-weight: 700;
+    opacity: 0.92;
+  }
+  .as-pill.active {
+    background: rgba(220, 38, 38, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #ffffff;
+  }
+  .as-pill.inactive {
+    background: rgba(6, 95, 70, 0.88);
+    color: #d1fae5;
+    border: 1.5px dashed #34d399;
+  }
+  .as-pill.perm {
+    background: rgba(30, 64, 175, 0.90);
+    color: #eff6ff;
+    border: 1.5px solid #93c5fd;
+  }
+
+  /* ===== WIND BADGES ON MAP (ARROW + MEAN/GUST) ===== */
+  .wind-marker {
+    background: transparent;
+    border: none;
+  }
+  .wind-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px 2px 4px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.58);
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+  .wind-badge.w-low { background: #059669; }
+  .wind-badge.w-med { background: #d97706; }
+  .wind-badge.w-high { background: #dc2626; }
+  .wind-badge .w-gust {
+    font-weight: 700;
+    opacity: 0.92;
+    font-size: 10.5px;
+  }
+  .wind-badge.is-peak {
+    border-color: #fef08a;
+  }
+  .wind-arrow {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  /* ===== STARTPLATZ MARKERS ===== */
+  .takeoff-badge {
+    background: rgba(15, 23, 42, 0.92);
+    color: #fef08a;
+    border: 1.5px solid #facc15;
+    border-radius: 8px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    transform: translate(-50%, -50%);
+  }
+
+  /* ===== GLIDER GPS MARKER ===== */
+  .glider-icon {
+    background: transparent;
+    border: none;
+  }
+  .glider-wrap {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center center;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+  }
+
+  /* ===== BOTTOM SHEETS ===== */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 960;
+    max-height: 82dvh;
+    background: var(--bg-hud-solid);
+    border-top: 1px solid var(--border-hud);
+    border-radius: 22px 22px 0 0;
+    padding: 12px 16px calc(18px + var(--safe-bottom));
+    transform: translateY(105%);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
+  }
+  .sheet.open { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.25);
+    margin: 0 auto 12px;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .sheet-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .sheet-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border-hud);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  .section-lbl {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 14px 0 8px;
+  }
+
+  .seg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .seg-btn {
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border-hud);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .seg-btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: #ef4444;
+    height: 28px;
+  }
+
+  .as-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 8px;
+  }
+  .as-info { min-width: 0; }
+  .as-name { font-size: 14px; font-weight: 800; color: #fff; }
+  .as-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .status-toggle {
+    min-width: 96px;
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    border: 1.5px solid;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .status-toggle.active-zone {
+    background: rgba(255, 42, 42, 0.26);
+    border-color: #ff2a2a;
+    color: #fecaca;
+  }
+  .status-toggle.inactive-zone {
+    background: rgba(16, 185, 129, 0.20);
+    border-color: #10b981;
+    color: #a7f3d0;
+  }
+  .status-toggle.perm-zone {
+    background: rgba(148, 163, 184, 0.16);
+    border-color: #64748b;
+    color: #cbd5e1;
+    cursor: default;
+  }
+
+  .btn-action {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    background: rgba(56, 189, 248, 0.2);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .btn-action.stop {
+    background: rgba(239, 68, 68, 0.25);
+    border-color: #ef4444;
+    color: #fee2e2;
+  }
+  .btn-action.subtle {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border-hud);
+    color: #e2e8f0;
+  }
+
+  .dabs-box {
+    width: 100%;
+    min-height: 72px;
+    background: #06090f;
+    color: #e2e8f0;
+    border: 1px solid var(--border-hud);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: #0b111b !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65) !important;
+  }
+  .leaflet-popup-tip { background: #0b111b !important; }
+  .leaflet-popup-content { margin: 11px 13px !important; font-size: 13px; line-height: 1.4; }
+  .pop-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; color: #fff; }
+  .pop-grid { display: grid; grid-template-columns: auto auto; gap: 3px 14px; font-variant-numeric: tabular-nums; }
+  .pop-k { color: #94a3b8; font-size: 12px; }
+  .pop-v { color: #ffffff; font-weight: 800; font-size: 13px; text-align: right; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(126px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(20px);
+    z-index: 980;
+    background: rgba(15, 23, 42, 0.96);
+    color: #f8fafc;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- TOP IN-FLIGHT HUD -->
+<div class="hud-top">
+  <div class="hud-bar">
+    <div class="hud-alt">
+      <div class="hud-label">
+        FLUGHÖHE
+        <span id="gpsPill" class="gps-pill">GPS AUS</span>
+      </div>
+      <div class="alt-value"><span id="altVal">—</span><span class="alt-unit">m</span></div>
+    </div>
+
+    <div class="hud-hdg">
+      <div class="hud-label">KURS</div>
+      <div class="hdg-row">
+        <span id="hdgArrow" class="hdg-arrow">↑</span>
+        <span id="hdgDeg" class="hdg-deg">---°</span>
+      </div>
+      <div id="hdgCard" class="hdg-card">—</div>
+    </div>
+
+    <div class="hud-right">
+      <div id="spdVal" class="spd-pill">— km/h</div>
+      <button id="btnWindRefresh" class="btn-refresh" title="Live-Wind jetzt aktualisieren">
+        <span class="spin-ico">🔄</span> <span id="windTime">--:--</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT FLOATING CONTROLS -->
+<div class="fab-col">
+  <button id="btnGps" class="fab" title="Live-GPS & Auto-Zentrieren">📍</button>
+  <button id="btnWake" class="fab" title="Bildschirm wach halten">☀️</button>
+  <button id="btnAirspaceSheet" class="fab" title="Lufträume & DABS">
+    🛡️<span id="asActiveBadge" class="fab-badge">0</span>
+  </button>
+  <button id="btnMenuSheet" class="fab" title="Karte, kk7 & Demo-Flug">⚙️</button>
+</div>
+
+<!-- FLOATING RE-CENTER BUTTON -->
+<button id="btnRecenter" class="recenter-btn">🎯 Zentrieren</button>
+
+<!-- BOTTOM QUICK-LAYER BAR -->
+<div class="hud-bottom">
+  <div class="layer-bar">
+    <button id="togCable" class="layer-btn on cable"><span class="ico">⚡</span><span>Kabel</span></button>
+    <button id="togKk7" class="layer-btn on kk7"><span class="ico">🔥</span><span>kk7</span></button>
+    <button id="togWind" class="layer-btn on wind"><span class="ico">🌬️</span><span>Wind</span></button>
+    <button id="togAirspace" class="layer-btn on"><span class="ico">🛡️</span><span>Luftraum</span></button>
+    <button id="togTakeoffs" class="layer-btn"><span class="ico">⛰️</span><span>Start</span></button>
+  </div>
+</div>
+
+<!-- BACKDROP -->
+<div id="sheetBackdrop" class="sheet-backdrop"></div>
+
+<!-- SHEET: LUFTRÄUME & DABS -->
+<div id="airspaceSheet" class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title">🛡️ Lufträume & DABS</div>
+      <div id="dabsAutoStatus" style="font-size:12px;color:#e2e8f0;margin-top:6px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);font-weight:700;">DABS: wird geladen…</div>
+      <div id="dabsStamp" style="font-size:11px;color:#94a3b8;margin-top:2px;">Stand: noch nicht geprüft</div>
+    </div>
+    <button class="sheet-close" data-close>✕</button>
+  </div>
+
+  <div class="seg-grid" style="margin-bottom:10px;">
+    <button id="btnAllMilOff" class="seg-btn">🟢 Alle MIL Inaktiv</button>
+    <button id="btnAllMilOn" class="seg-btn">🔴 Alle MIL Aktiv</button>
+  </div>
+
+  <div id="airspaceList"></div>
+
+  <div class="section-lbl">DABS JSON / OpenAir importieren</div>
+  <textarea id="dabsInput" class="dabs-box" placeholder='Beispiel JSON: {"LSMM_CTR":true,"LSGS_CTR":false} oder dabs-today.json — oder OpenAir Text einfügen'></textarea>
+  <div class="seg-grid" style="margin-top:8px;">
+    <button id="btnImportDabs" class="btn-action" style="margin-top:0;">Import anwenden</button>
+    <label class="btn-action subtle" style="margin-top:0;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+      Datei (.json/.txt)
+      <input id="dabsFile" type="file" accept=".json,.txt,.openair" style="display:none;">
+    </label>
+  </div>
+</div>
+
+<!-- SHEET: KARTE & DEMO -->
+<div id="menuSheet" class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-title">⚙️ Karte, Wind & Demo-Flug</div>
+    <button class="sheet-close" data-close>✕</button>
+  </div>
+
+  <div class="section-lbl">Hintergrundkarte</div>
+  <div class="seg-grid" id="baseMapGrid">
+    <button class="seg-btn active" data-base="pixel">🗺️ Swisstopo</button>
+    <button class="seg-btn" data-base="sat">🛰️ Satellit</button>
+    <button class="seg-btn" data-base="segel">✈️ Segelflug</button>
+    <button class="seg-btn" data-base="otm">⛰️ OpenTopo</button>
+  </div>
+
+  <div class="section-lbl">kk7 Thermik-Deckkraft (<span id="kk7OpacityLbl">65%</span>)</div>
+  <div class="slider-row">
+    <span style="font-size:12px;color:#94a3b8;">0%</span>
+    <input id="kk7Opacity" type="range" min="0" max="100" value="65">
+    <span style="font-size:12px;color:#94a3b8;">100%</span>
+  </div>
+
+  <div class="section-lbl">Schnellsprung Fluggebiet</div>
+  <div class="seg-grid">
+    <button class="seg-btn" data-jump="46.686,7.863,12">Interlaken / Harder</button>
+    <button class="seg-btn" data-jump="46.979,8.252,11">Luzern / Pilatus</button>
+    <button class="seg-btn" data-jump="46.821,8.410,12">Engelberg</button>
+    <button class="seg-btn" data-jump="46.233,7.360,11">Wallis / Sion</button>
+  </div>
+
+  <div class="section-lbl">Test am Boden (Sofa-Modus)</div>
+  <button id="btnDemoFlight" class="btn-action">🪂 Demo-Flug starten (Hardergrat → Meiringen)</button>
+
+  <div id="windStatsInfo" style="margin-top:12px;font-size:11px;color:#cbd5e1;line-height:1.45;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;">
+    Windstationen: werden geladen…
+  </div>
+
+  <div style="margin-top:10px;font-size:11px;color:#94a3b8;line-height:1.45;">
+    <strong>Datenquellen:</strong> Swisstopo WMTS · BAZL Kabel WMS (<code>ch.bazl.luftfahrthindernis</code>) · thermal.kk7.ch · MeteoSwiss (alle CH-Stationen) + winds.mobi (Holfuy, SLF/IMIS Hochgebirge, Pioupiou, Windline; Auto-Refresh alle 5 Min · 1-Tap 🔄).<br>
+    <strong>Hinweis:</strong> Akustische Kabel-/Luftraumwarnungen bleiben auf dem XC Tracer; diese Karte dient als visuelle Orientierung im Vordergrund.
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  // ===== ENDPOINTS & STORAGE =====
+  const WINDS_MOBI_URL = "https://winds.mobi/api/2.3/stations/?near-lat=46.68&near-lon=7.86&near-dist=220000&limit=650";
+  const METEO_CSV_URL = "https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv";
+  const METEO_META_URL = "https://data.geo.admin.ch/ch.meteoschweiz.messnetz-automatisch/ch.meteoschweiz.messnetz-automatisch_de.csv";
+  const WIND_CACHE_KEY = "flugkarte_wind_v2";
+  const WIND_REFRESH_MS = 5 * 60 * 1000; // 5 minutes (v2.1)
+  const AS_STATE_KEY = "flugkarte_airspaces_v2";
+
+  // ===== SWISS AIRSPACES (NO LSR!) =====
+  const AIRSPACES = [
+    {
+      id: "LSMM_CTR",
+      short: "MEIRINGEN CTR",
+      name: "CTR Meiringen (LSMM)",
+      type: "MIL HX",
+      floor: "GND",
+      ceiling: "10'000 ft (3'050 m)",
+      band: "GND–10'000ft",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [46.735, 8.135],
+      coords: [
+        [46.775, 7.980], [46.795, 8.110], [46.775, 8.260],
+        [46.705, 8.285], [46.675, 8.180], [46.695, 8.010]
+      ]
+    },
+    {
+      id: "LSMM_TMA",
+      short: "MEIRINGEN TMA",
+      name: "TMA Meiringen (LSMM)",
+      type: "MIL HX",
+      floor: "6'500 ft (1'980 m)",
+      ceiling: "FL130 (3'960 m)",
+      band: "6'500ft–FL130",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [46.828, 8.100],
+      coords: [
+        [46.845, 7.920], [46.860, 8.220], [46.800, 8.360],
+        [46.660, 8.350], [46.625, 8.120], [46.680, 7.900]
+      ]
+    },
+    {
+      id: "LSGS_CTR",
+      short: "SION CTR",
+      name: "CTR Sion (LSGS)",
+      type: "CIV/MIL HX",
+      floor: "GND",
+      ceiling: "8'500 ft (2'590 m)",
+      band: "GND–8'500ft",
+      toggleable: true,
+      defaultActive: true,
+      labelAt: [46.235, 7.360],
+      coords: [
+        [46.275, 7.160], [46.325, 7.450], [46.290, 7.590],
+        [46.195, 7.560], [46.165, 7.310], [46.190, 7.140]
+      ]
+    },
+    {
+      id: "LSGS_TMA",
+      short: "SION TMA",
+      name: "TMA Sion (LSGS)",
+      type: "CIV/MIL HX",
+      floor: "8'500 ft (2'590 m)",
+      ceiling: "FL130 (3'960 m)",
+      band: "8'500ft–FL130",
+      toggleable: true,
+      defaultActive: true,
+      labelAt: [46.360, 7.340],
+      coords: [
+        [46.350, 7.050], [46.400, 7.580], [46.310, 7.760],
+        [46.135, 7.680], [46.110, 7.220], [46.180, 7.030]
+      ]
+    },
+    {
+      id: "LSGR_DABS",
+      short: "REICHENBACH",
+      name: "Reichenbach / Kandertal (DABS)",
+      type: "MIL HX / Korridor",
+      floor: "GND",
+      ceiling: "8'000 ft (2'440 m)",
+      band: "GND–8'000ft",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [46.615, 7.690],
+      coords: [
+        [46.660, 7.640], [46.665, 7.760], [46.585, 7.755],
+        [46.555, 7.655], [46.605, 7.610]
+      ]
+    },
+    {
+      id: "LSME_CTR",
+      short: "EMMEN CTR",
+      name: "CTR Emmen (LSME)",
+      type: "MIL HX",
+      floor: "GND",
+      ceiling: "6'500 ft (1'980 m)",
+      band: "GND–6'500ft",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [47.105, 8.290],
+      coords: [
+        [47.155, 8.170], [47.175, 8.395], [47.095, 8.435],
+        [47.040, 8.360], [47.045, 8.190], [47.095, 8.140]
+      ]
+    },
+    {
+      id: "LSMA_CTR",
+      short: "ALPNACH CTR",
+      name: "CTR Alpnach (LSMA)",
+      type: "MIL HX",
+      floor: "GND",
+      ceiling: "6'500 ft (1'980 m)",
+      band: "GND–6'500ft",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [46.942, 8.275],
+      coords: [
+        [46.990, 8.210], [47.005, 8.345], [46.925, 8.360],
+        [46.885, 8.275], [46.910, 8.195]
+      ]
+    },
+    {
+      id: "LSZC_CTR",
+      short: "BUOCHS CTR",
+      name: "CTR Buochs (LSZC)",
+      type: "CIV/MIL HX",
+      floor: "GND",
+      ceiling: "5'500 ft (1'680 m)",
+      band: "GND–5'500ft",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [46.975, 8.420],
+      coords: [
+        [47.015, 8.340], [47.020, 8.485], [46.940, 8.500],
+        [46.925, 8.365]
+      ]
+    },
+    {
+      id: "LSMP_CTR",
+      short: "PAYERNE CTR",
+      name: "CTR Payerne (LSMP)",
+      type: "MIL HX",
+      floor: "GND",
+      ceiling: "6'500 ft (1'980 m)",
+      band: "GND–6'500ft",
+      toggleable: true,
+      defaultActive: false,
+      labelAt: [46.855, 6.940],
+      coords: [
+        [46.915, 6.810], [46.940, 7.050], [46.810, 7.075],
+        [46.770, 6.850]
+      ]
+    },
+    {
+      id: "LSZB_CTR",
+      short: "BERN CTR",
+      name: "CTR Bern-Belp (LSZB)",
+      type: "CIV Permanent",
+      floor: "GND",
+      ceiling: "5'500 ft (1'680 m)",
+      band: "GND–5'500ft",
+      toggleable: false,
+      defaultActive: true,
+      labelAt: [46.912, 7.500],
+      coords: [
+        [46.970, 7.420], [46.975, 7.590], [46.865, 7.620],
+        [46.845, 7.470], [46.895, 7.395]
+      ]
+    }
+  ];
+
+  // Key Swiss Hike & Fly / Paragliding Startplätze
+  const TAKEOFFS = [
+    { name: "Harder Kulm", elev: 1322, lat: 46.6986, lon: 7.8511, dir: "S / SW" },
+    { name: "Niederhorn", elev: 1950, lat: 46.7107, lon: 7.7736, dir: "S / SE / SW" },
+    { name: "Amisbühl (Beatenberg)", elev: 1350, lat: 46.6952, lon: 7.8012, dir: "S / SW" },
+    { name: "First (Grindelwald)", elev: 2168, lat: 46.6615, lon: 8.0556, dir: "S / SW" },
+    { name: "Schynige Platte", elev: 1967, lat: 46.6524, lon: 7.9114, dir: "S / W" },
+    { name: "Männlichen", elev: 2230, lat: 46.6130, lon: 7.9410, dir: "W / E" },
+    { name: "Niesen", elev: 2362, lat: 46.6458, lon: 7.6525, dir: "SE / S / NW" },
+    { name: "Axalp", elev: 1900, lat: 46.7068, lon: 8.0378, dir: "N / NW" },
+    { name: "Pilatus", elev: 2105, lat: 46.9789, lon: 8.2523, dir: "S / N / W" },
+    { name: "Engelberg Brunni", elev: 1860, lat: 46.8358, lon: 8.4144, dir: "S / SW" },
+    { name: "Fürenalp", elev: 1850, lat: 46.8037, lon: 8.4586, dir: "W / NW" },
+    { name: "Haldigrat", elev: 1937, lat: 46.8943, lon: 8.4316, dir: "W / NW / S" },
+    { name: "Niederbauen", elev: 1575, lat: 46.9478, lon: 8.5553, dir: "N / NE" },
+    { name: "Fiesch / Kühboden", elev: 2212, lat: 46.4167, lon: 8.1112, dir: "S / SW" },
+    { name: "Riederalp", elev: 1950, lat: 46.3782, lon: 8.0335, dir: "SE / S" },
+    { name: "Marbachegg", elev: 1480, lat: 46.8342, lon: 7.9052, dir: "NW / W / S" }
+  ];
+
+  // ===== MAP INIT =====
+  const map = L.map("map", {
+    center: [46.705, 7.960],
+    zoom: 11,
+    zoomControl: false,
+    preferCanvas: true
+  });
+
+  const baseLayers = {
+    pixel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", {
+      maxZoom: 18,
+      attribution: "© swisstopo"
+    }),
+    sat: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg", {
+      maxZoom: 18,
+      attribution: "© swisstopo"
+    }),
+    segel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
+      maxZoom: 15,
+      attribution: "© BAZL / swisstopo"
+    }),
+    otm: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      attribution: "© OpenTopoMap"
+    })
+  };
+  let currentBase = "pixel";
+  baseLayers.pixel.addTo(map);
+
+  const kk7Layer = L.tileLayer("https://thermal.kk7.ch/tiles/thermals_all_all/{z}/{x}/{y}.png", {
+    tms: true,
+    opacity: 0.65,
+    maxNativeZoom: 13,
+    maxZoom: 18,
+    zIndex: 410,
+    attribution: "kk7.ch"
+  }).addTo(map);
+
+  const cableLayer = L.tileLayer.wms("https://wms.geo.admin.ch/", {
+    layers: "ch.bazl.luftfahrthindernis",
+    format: "image/png",
+    transparent: true,
+    version: "1.1.1",
+    opacity: 0.95,
+    maxZoom: 18,
+    zIndex: 420,
+    attribution: "BAZL Kabel"
+  }).addTo(map);
+
+  const airspaceGroup = L.layerGroup().addTo(map);
+  const windGroup = L.layerGroup().addTo(map);
+  const takeoffGroup = L.layerGroup();
+  const customAirspaceGroup = L.layerGroup().addTo(map);
+  const lsrGroup = L.layerGroup().addTo(map);
+
+  // ===== TOAST =====
+  let toastTimer = null;
+  function showToast(msg, durationMs) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), durationMs || 2800);
+  }
+
+  // ===== FORMAT HELPERS =====
+  function fmtAlt(m) {
+    if (m == null || isNaN(m)) return "—";
+    const r = Math.round(m);
+    return r.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  }
+
+  function degToCardinal(deg) {
+    if (deg == null || isNaN(deg)) return "—";
+    const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+  }
+
+  function fmtTimeZurich(dateObj) {
+    try {
+      return new Intl.DateTimeFormat("de-CH", {
+        timeZone: "Europe/Zurich",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(dateObj);
+    } catch {
+      return dateObj.toTimeString().slice(0, 5);
+    }
+  }
+
+  function parseMeteoTimestamp(yyyymmddhhmm) {
+    if (!yyyymmddhhmm || yyyymmddhhmm.length < 12) return "—";
+    const y = +yyyymmddhhmm.slice(0, 4);
+    const mo = +yyyymmddhhmm.slice(4, 6) - 1;
+    const d = +yyyymmddhhmm.slice(6, 8);
+    const h = +yyyymmddhhmm.slice(8, 10);
+    const mi = +yyyymmddhhmm.slice(10, 12);
+    return fmtTimeZurich(new Date(Date.UTC(y, mo, d, h, mi))) + " CET";
+  }
+
+  // ===== AIRSPACES WITH CLEAR PERMANENT MAP LABELS =====
+  let asState = loadAirspaceState();
+
+  function loadAirspaceState() {
+    try {
+      const raw = localStorage.getItem(AS_STATE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.activeMap) return parsed;
+      }
+    } catch {}
+    const activeMap = {};
+    for (const a of AIRSPACES) activeMap[a.id] = !!a.defaultActive;
+    return { activeMap, updatedAt: null };
+  }
+
+  function saveAirspaceState() {
+    asState.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(AS_STATE_KEY, JSON.stringify(asState)); } catch {}
+    renderAirspaces();
+    renderAirspaceSheet();
+  }
+
+  function renderAirspaces() {
+    airspaceGroup.clearLayers();
+    let activeCount = 0;
+
+    for (const a of AIRSPACES) {
+      const isActive = a.toggleable ? !!asState.activeMap[a.id] : true;
+      if (isActive && a.toggleable) activeCount++;
+
+      const style = !a.toggleable
+        ? {
+            color: "#3b82f6",
+            weight: 3,
+            opacity: 0.95,
+            fillColor: "#3b82f6",
+            fillOpacity: 0.16,
+            dashArray: null
+          }
+        : isActive
+          ? {
+              color: "#ff2a2a",
+              weight: 3.5,
+              opacity: 1,
+              fillColor: "#ff2a2a",
+              fillOpacity: 0.22,
+              dashArray: null
+            }
+          : {
+              color: "#10b981",
+              weight: 2.2,
+              opacity: 0.85,
+              fillColor: "#10b981",
+              fillOpacity: 0.05,
+              dashArray: "7, 6"
+            };
+
+      const poly = L.polygon(a.coords, style);
+
+      // Permanent high-contrast label directly on the map!
+      const pillClass = !a.toggleable ? "perm" : (isActive ? "active" : "inactive");
+      const statusTxt = !a.toggleable ? "PERMANENT" : (isActive ? "AKTIV" : "INAKTIV");
+      const labelHtml =
+        '<div class="as-pill ' + pillClass + '">' +
+          '<span>' + a.short + ' · ' + statusTxt + '</span>' +
+          '<span class="as-sub">' + a.band + '</span>' +
+        '</div>';
+
+      if (a.labelAt) {
+        L.marker(a.labelAt, {
+          interactive: false,
+          icon: L.divIcon({ className: "wind-marker", html: '<div style="transform:translate(-50%,-50%)">' + labelHtml + '</div>', iconSize: [0, 0] }),
+          zIndexOffset: isActive ? 350 : 250
+        }).addTo(airspaceGroup);
+      } else {
+        poly.bindTooltip(labelHtml, {
+          permanent: true,
+          direction: "center",
+          className: "airspace-label"
+        });
+      }
+
+      const statusHtml = a.toggleable
+        ? (isActive
+            ? '<span style="color:#fca5a5;font-weight:900;">🔴 AKTIV</span>'
+            : '<span style="color:#6ee7b7;font-weight:900;">🟢 INAKTIV</span>')
+        : '<span style="color:#93c5fd;font-weight:900;">🔵 PERMANENT</span>';
+
+      const toggleBtnHtml = a.toggleable
+        ? '<button data-as-pop="' + a.id + '" style="margin-top:8px;width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;font-weight:800;cursor:pointer;">Status umschalten</button>'
+        : "";
+
+      poly.bindPopup(
+        '<div class="pop-title">' + a.name + '</div>' +
+        '<div class="pop-grid">' +
+          '<span class="pop-k">Status</span><span class="pop-v">' + statusHtml + '</span>' +
+          '<span class="pop-k">Typ</span><span class="pop-v">' + a.type + '</span>' +
+          '<span class="pop-k">Untergrenze</span><span class="pop-v">' + a.floor + '</span>' +
+          '<span class="pop-k">Obergrenze</span><span class="pop-v">' + a.ceiling + '</span>' +
+        '</div>' + toggleBtnHtml
+      );
+
+      poly.on("popupopen", (ev) => {
+        const btn = ev.popup.getElement().querySelector("[data-as-pop]");
+        if (btn) {
+          btn.onclick = () => {
+            manualMilOverride = true;
+            asState.activeMap[a.id] = !asState.activeMap[a.id];
+            saveAirspaceState();
+            map.closePopup();
+            showToast(a.short + ": " + (asState.activeMap[a.id] ? "AKTIV" : "INAKTIV"));
+          };
+        }
+      });
+
+      poly.addTo(airspaceGroup);
+    }
+
+    const badge = document.getElementById("asActiveBadge");
+    badge.textContent = String(activeCount + lsrRenderedCount);
+    badge.classList.toggle("all-clear", activeCount + lsrRenderedCount === 0);
+  }
+
+  function renderAirspaceSheet() {
+    const stamp = document.getElementById("dabsStamp");
+    if (asState.updatedAt) {
+      const d = new Date(asState.updatedAt);
+      stamp.textContent = "Stand: " + d.toLocaleDateString("de-CH") + " " + fmtTimeZurich(d);
+    } else {
+      stamp.textContent = "Stand: Standard-Voreinstellung (bitte vor Start prüfen)";
+    }
+
+    const list = document.getElementById("airspaceList");
+    list.innerHTML = "";
+    for (const a of AIRSPACES) {
+      const isActive = a.toggleable ? !!asState.activeMap[a.id] : true;
+      const row = document.createElement("div");
+      row.className = "as-row";
+
+      const info = document.createElement("div");
+      info.className = "as-info";
+      info.innerHTML =
+        '<div class="as-name">' + a.name + '</div>' +
+        '<div class="as-meta">' + a.type + ' · ' + a.floor + ' – ' + a.ceiling + '</div>';
+
+      const btn = document.createElement("button");
+      if (!a.toggleable) {
+        btn.className = "status-toggle perm-zone";
+        btn.textContent = "PERMANENT";
+      } else {
+        btn.className = "status-toggle " + (isActive ? "active-zone" : "inactive-zone");
+        btn.textContent = isActive ? "🔴 AKTIV" : "🟢 INAKTIV";
+        btn.onclick = () => {
+          manualMilOverride = true;
+          asState.activeMap[a.id] = !asState.activeMap[a.id];
+          saveAirspaceState();
+        };
+      }
+
+      row.appendChild(info);
+      row.appendChild(btn);
+      list.appendChild(row);
+    }
+  }
+
+  function applyDabsImport(text) {
+    const trimmed = (text || "").trim();
+    if (!trimmed) {
+      showToast("Bitte JSON oder OpenAir einfügen");
+      return;
+    }
+    if (trimmed.startsWith("{")) {
+      try {
+        const obj = JSON.parse(trimmed);
+        if (Array.isArray(obj.activeLsrs) || Array.isArray(obj.activeMilIds)) {
+          manualMilOverride = false;
+          applyDabsData(obj, true);
+          showToast("DABS JSON angewendet (" + activeLsrsOf(obj).length + " aktive LSR)");
+          return;
+        }
+        manualMilOverride = true;
+        let changed = 0;
+        for (const [k, v] of Object.entries(obj)) {
+          const keyUp = k.toUpperCase();
+          for (const a of AIRSPACES) {
+            if (a.toggleable && (a.id.toUpperCase() === keyUp || a.id.toUpperCase().startsWith(keyUp + "_"))) {
+              asState.activeMap[a.id] = Boolean(v);
+              changed++;
+            }
+          }
+        }
+        saveAirspaceState();
+        showToast("DABS JSON angewendet (" + changed + " Zonen)");
+        return;
+      } catch {
+        showToast("Ungültiges JSON-Format");
+        return;
+      }
+    }
+
+    const lines = trimmed.split(/\r?\n/);
+    customAirspaceGroup.clearLayers();
+    let curName = "";
+    let curCoords = [];
+    let imported = 0;
+
+    function flushZone() {
+      if (curCoords.length >= 3) {
+        L.polygon(curCoords, {
+          color: "#f97316",
+          weight: 3,
+          fillColor: "#f97316",
+          fillOpacity: 0.20
+        }).bindPopup('<div class="pop-title">' + (curName || "DABS Zone") + '</div><div>Importierte OpenAir-Zone</div>')
+          .addTo(customAirspaceGroup);
+        imported++;
+      }
+      curName = "";
+      curCoords = [];
+    }
+
+    for (const raw of lines) {
+      const l = raw.trim();
+      if (l.startsWith("AC ")) {
+        flushZone();
+      } else if (l.startsWith("AN ")) {
+        curName = l.slice(3).trim();
+      } else if (l.startsWith("DP ")) {
+        const m = l.match(/(\d+):(\d+):(\d+(?:\.\d+)?)\s*([NS])\s+(\d+):(\d+):(\d+(?:\.\d+)?)\s*([EW])/i);
+        if (m) {
+          let lat = +m[1] + +m[2] / 60 + +m[3] / 3600;
+          let lon = +m[5] + +m[6] / 60 + +m[7] / 3600;
+          if (m[4].toUpperCase() === "S") lat = -lat;
+          if (m[8].toUpperCase() === "W") lon = -lon;
+          curCoords.push([lat, lon]);
+        }
+      }
+    }
+    flushZone();
+    showToast(imported > 0 ? imported + " OpenAir-Zonen importiert (ohne LSR)" : "Keine gültigen OpenAir-Koordinaten erkannt");
+  }
+
+  // ===== STARTPLÄTZE =====
+  function renderTakeoffs() {
+    takeoffGroup.clearLayers();
+    for (const t of TAKEOFFS) {
+      const icon = L.divIcon({
+        className: "wind-marker",
+        html: '<div class="takeoff-badge">⛰️ ' + t.name + '</div>',
+        iconSize: [0, 0]
+      });
+      L.marker([t.lat, t.lon], { icon })
+        .bindPopup(
+          '<div class="pop-title">⛰️ ' + t.name + '</div>' +
+          '<div class="pop-grid">' +
+            '<span class="pop-k">Höhe</span><span class="pop-v">' + fmtAlt(t.elev) + ' m ü.M.</span>' +
+            '<span class="pop-k">Startrichtung</span><span class="pop-v">' + t.dir + '</span>' +
+          '</div>'
+        )
+        .addTo(takeoffGroup);
+    }
+  }
+  renderTakeoffs();
+
+  // ===== MULTI-SOURCE LIVE WIND (winds.mobi 500+ incl. Holfuy/Höhematte/SLF + ALL 155+ MeteoSwiss) =====
+  let allWindStations = [];
+  let windSourceCounts = { windsMobi: 0, meteoExtra: 0, total: 0 };
+
+  function stationPriority(s) {
+    let p = 0;
+    if (/h[öo]hematte/i.test(s.name)) p += 1000;
+    if (s.source === "meteoswiss.ch") p += 400;
+    if (s.source === "holfuy.com") p += 320;
+    if (s.source === "slf.ch") p += 260;
+    if (s.peak || (s.elev && s.elev >= 1900)) p += 180;
+    if (s.elev) p += Math.min(120, Math.round(s.elev / 30));
+    return p;
+  }
+
+  function renderVisibleWindMarkers() {
+    if (!map.hasLayer(windGroup)) return;
+    windGroup.clearLayers();
+    if (!allWindStations.length) return;
+
+    const bounds = map.getBounds().pad(0.18);
+    const zoom = map.getZoom();
+    // Smart screen-space de-cluttering so map stays razor-clean at low zoom & reveals ALL stations when zoomed in
+    const minDistPx = zoom >= 14 ? 0 : (zoom === 13 ? 26 : (zoom === 12 ? 38 : (zoom === 11 ? 50 : 62)));
+    const placedPts = [];
+
+    for (const s of allWindStations) {
+      if (!bounds.contains([s.lat, s.lon])) continue;
+
+      if (minDistPx > 0) {
+        const pt = map.latLngToContainerPoint([s.lat, s.lon]);
+        let collides = false;
+        for (let i = 0; i < placedPts.length; i++) {
+          const dx = pt.x - placedPts[i].x;
+          const dy = pt.y - placedPts[i].y;
+          if (dx * dx + dy * dy < minDistPx * minDistPx) {
+            collides = true;
+            break;
+          }
+        }
+        if (collides) continue;
+        placedPts.push(pt);
+      }
+
+      const avg = Math.round(s.wind);
+      const gust = s.gust != null && !isNaN(s.gust) ? Math.round(s.gust) : null;
+      const cls = (avg >= 30 || (gust != null && gust >= 40))
+        ? "w-high"
+        : ((avg >= 15 || (gust != null && gust >= 25)) ? "w-med" : "w-low");
+
+      const blowDeg = s.dir != null && !isNaN(s.dir) ? (s.dir + 180) % 360 : null;
+      const arrowHtml = blowDeg != null
+        ? '<span class="wind-arrow" style="transform:rotate(' + Math.round(blowDeg) + 'deg)">↑</span>'
+        : '<span class="wind-arrow">•</span>';
+
+      const spdHtml = (gust != null && gust > avg)
+        ? '<span>' + avg + '<span class="w-gust">/' + gust + '</span></span>'
+        : '<span>' + avg + '</span>';
+
+      const peakCls = (s.peak || (s.elev && s.elev >= 2000)) ? " is-peak" : "";
+
+      const icon = L.divIcon({
+        className: "wind-marker",
+        html: '<div class="wind-badge ' + cls + peakCls + '">' + arrowHtml + spdHtml + '</div>',
+        iconSize: [0, 0]
+      });
+
+      const gustStr = gust != null ? gust + " km/h" : "—";
+      const dirStr = s.dir != null && !isNaN(s.dir) ? Math.round(s.dir) + "° " + degToCardinal(s.dir) : "—";
+      const tempStr = s.temp != null && !isNaN(s.temp) ? s.temp.toFixed(1) + " °C" : "—";
+      const elevStr = s.elev ? fmtAlt(s.elev) + " m ü.M." : "—";
+
+      L.marker([s.lat, s.lon], { icon, zIndexOffset: s.peak ? 540 : 500 })
+        .bindPopup(
+          '<div class="pop-title">🌬️ ' + s.name + '</div>' +
+          '<div class="pop-grid">' +
+            '<span class="pop-k">Mittelwind</span><span class="pop-v">' + avg + ' km/h</span>' +
+            '<span class="pop-k">Böen</span><span class="pop-v">' + gustStr + '</span>' +
+            '<span class="pop-k">Wind aus</span><span class="pop-v">' + dirStr + '</span>' +
+            '<span class="pop-k">Höhe</span><span class="pop-v">' + elevStr + '</span>' +
+            '<span class="pop-k">Temperatur</span><span class="pop-v">' + tempStr + '</span>' +
+            '<span class="pop-k">Quelle</span><span class="pop-v">' + s.source + '</span>' +
+            '<span class="pop-k">Messzeit</span><span class="pop-v">' + s.timeStr + '</span>' +
+          '</div>'
+        )
+        .addTo(windGroup);
+    }
+  }
+
+  map.on("moveend zoomend", renderVisibleWindMarkers);
+
+  let lastWindFetchAt = 0;
+  function updateWindInfoUI(fetchedAtMs) {
+    lastWindFetchAt = fetchedAtMs;
+    document.getElementById("windTime").textContent = fmtTimeZurich(new Date(fetchedAtMs));
+    const el = document.getElementById("windStatsInfo");
+    el.innerHTML =
+      '<strong>Live-Wind aktiv (' + windSourceCounts.total + ' Stationen):</strong> ' +
+      windSourceCounts.windsMobi + ' via winds.mobi (Holfuy/Höhematte, SLF-Hochgebirge, Pioupiou, MeteoSwiss) + ' +
+      windSourceCounts.meteoExtra + ' weitere MeteoSwiss-Stationen. Beim Reinzoomen erscheinen alle Gipfel- & Talstationen.';
+  }
+
+  async function fetchLiveWind(force) {
+    const btn = document.getElementById("btnWindRefresh");
+    if (!force) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(WIND_CACHE_KEY) || "null");
+        if (cached && cached.fetchedAt && (Date.now() - cached.fetchedAt) < WIND_REFRESH_MS && Array.isArray(cached.stations) && cached.stations.length) {
+          allWindStations = cached.stations;
+          windSourceCounts = cached.counts || { windsMobi: cached.stations.length, meteoExtra: 0, total: cached.stations.length };
+          updateWindInfoUI(cached.fetchedAt);
+          renderVisibleWindMarkers();
+          return;
+        }
+      } catch {}
+    }
+
+    btn.classList.add("spinning");
+    try {
+      const [wmRes, msCsvRes, msMetaRes] = await Promise.allSettled([
+        fetch(WINDS_MOBI_URL + "&_=" + Date.now(), { cache: "no-store" }),
+        fetch(METEO_CSV_URL + "?t=" + Date.now(), { cache: "no-store" }),
+        fetch(METEO_META_URL, { cache: "force-cache" })
+      ]);
+
+      const merged = [];
+      const seenMeteoCodes = new Set();
+      let wmCount = 0;
+      let msExtra = 0;
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      // 1. Parse winds.mobi (Holfuy/Höhematte, SLF/IMIS high peaks, OpenWindMap, Windline, MeteoSwiss, etc.)
+      if (wmRes.status === "fulfilled" && wmRes.value.ok) {
+        const arr = await wmRes.value.json();
+        for (const s of arr) {
+          if (!s || !s.loc || !Array.isArray(s.loc.coordinates) || !s.last) continue;
+          const lon = s.loc.coordinates[0];
+          const lat = s.loc.coordinates[1];
+          // Focus on Switzerland & immediate alpine border
+          if (lat < 45.65 || lat > 47.95 || lon < 5.8 || lon > 10.75) continue;
+          const avg = s.last["w-avg"];
+          if (avg == null || isNaN(avg)) continue;
+          if (s.status === "red") continue;
+          if (s.last._id && (nowSec - s.last._id) > 6 * 3600) continue;
+
+          if (typeof s._id === "string" && s._id.startsWith("meteoswiss-")) {
+            seenMeteoCodes.add(s._id.replace("meteoswiss-", "").toUpperCase());
+          }
+          const tStr = s.last._id ? fmtTimeZurich(new Date(s.last._id * 1000)) + " CET" : "—";
+          merged.push({
+            id: s._id || (s.name + "_" + lat),
+            name: s.name || s.short || "Station",
+            elev: s.alt ? Math.round(s.alt) : 0,
+            lat,
+            lon,
+            wind: Number(avg),
+            gust: s.last["w-max"] != null && !isNaN(s.last["w-max"]) ? Number(s.last["w-max"]) : null,
+            dir: s.last["w-dir"] != null && !isNaN(s.last["w-dir"]) ? Number(s.last["w-dir"]) : null,
+            temp: s.last.temp != null && !isNaN(s.last.temp) ? Number(s.last.temp) : null,
+            peak: !!s.peak,
+            source: s["pv-name"] || "winds.mobi",
+            timeStr: tStr
+          });
+          wmCount++;
+        }
+      }
+
+      // 2. Merge ALL remaining MeteoSwiss stations from VQHA80.csv + official station metadata
+      if (msCsvRes.status === "fulfilled" && msCsvRes.value.ok && msMetaRes.status === "fulfilled" && msMetaRes.value.ok) {
+        const [csvText, metaText] = await Promise.all([msCsvRes.value.text(), msMetaRes.value.text()]);
+        const metaMap = {};
+        const metaLines = metaText.trim().split(/\r?\n/);
+        for (let i = 1; i < metaLines.length; i++) {
+          const cols = metaLines[i].split(";").map((c) => c.replace(/^"|"$/g, "").trim());
+          const code = cols[1];
+          const lat = parseFloat(cols[10]);
+          const lon = parseFloat(cols[11]);
+          if (code && !isNaN(lat) && !isNaN(lon)) {
+            metaMap[code.toUpperCase()] = {
+              name: cols[0] || code,
+              elev: parseInt(cols[6], 10) || 0,
+              lat,
+              lon
+            };
+          }
+        }
+        const csvLines = csvText.trim().split(/\r?\n/);
+        const parseNum = (v) => (v && v !== "-" ? parseFloat(v) : null);
+        for (let i = 1; i < csvLines.length; i++) {
+          const p = csvLines[i].split(";");
+          if (p.length < 11) continue;
+          const code = p[0].trim().toUpperCase();
+          if (seenMeteoCodes.has(code)) continue;
+          const meta = metaMap[code];
+          const wind = parseNum(p[9]);
+          if (!meta || wind == null || isNaN(wind)) continue;
+          merged.push({
+            id: "ms_" + code,
+            name: meta.name,
+            elev: meta.elev,
+            lat: meta.lat,
+            lon: meta.lon,
+            wind,
+            gust: parseNum(p[10]),
+            dir: parseNum(p[8]),
+            temp: parseNum(p[2]),
+            peak: meta.elev >= 2000,
+            source: "meteoswiss.ch",
+            timeStr: parseMeteoTimestamp(p[1].trim())
+          });
+          msExtra++;
+        }
+      }
+
+      if (!merged.length) throw new Error("Keine Winddaten geladen");
+
+      merged.sort((a, b) => stationPriority(b) - stationPriority(a));
+      allWindStations = merged;
+      windSourceCounts = { windsMobi: wmCount, meteoExtra: msExtra, total: merged.length };
+
+      const now = Date.now();
+      try {
+        localStorage.setItem(WIND_CACHE_KEY, JSON.stringify({
+          fetchedAt: now,
+          counts: windSourceCounts,
+          stations: merged
+        }));
+      } catch {}
+
+      updateWindInfoUI(now);
+      renderVisibleWindMarkers();
+      if (force) showToast("Wind aktualisiert (" + merged.length + " Live-Stationen)");
+    } catch {
+      showToast("Wind-Update fehlgeschlagen (Offline?)");
+      try {
+        const cached = JSON.parse(localStorage.getItem(WIND_CACHE_KEY) || "null");
+        if (cached && cached.stations) {
+          allWindStations = cached.stations;
+          windSourceCounts = cached.counts || { windsMobi: cached.stations.length, meteoExtra: 0, total: cached.stations.length };
+          updateWindInfoUI(cached.fetchedAt);
+          renderVisibleWindMarkers();
+        }
+      } catch {}
+    } finally {
+      btn.classList.remove("spinning");
+    }
+  }
+
+  // ===== SMART AUTO-FOLLOW, LIVE GPS & iOS PWA FIX =====
+  let gpsWatchId = null;
+  let autoFollow = false;
+  let gliderMarker = null;
+  let accuracyCircle = null;
+  let demoTrail = null;
+  let lastHeading = 0;
+
+  const recenterBtn = document.getElementById("btnRecenter");
+
+  function syncRecenterButton() {
+    const trackingActive = (gpsWatchId != null || demoTimer != null);
+    recenterBtn.classList.toggle("show", trackingActive && !autoFollow && !!gliderMarker);
+  }
+
+  function makeGliderIcon(headingDeg) {
+    return L.divIcon({
+      className: "glider-icon",
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
+      html:
+        '<div class="glider-wrap" style="transform:rotate(' + Math.round(headingDeg || 0) + 'deg)">' +
+          '<svg width="40" height="40" viewBox="0 0 40 40">' +
+            '<circle cx="20" cy="20" r="18" fill="rgba(56,189,248,0.18)" stroke="rgba(56,189,248,0.7)" stroke-width="1.8"/>' +
+            '<path d="M20 5 L31 31 L20 25 L9 31 Z" fill="#ff2a2a" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '</svg>' +
+        '</div>'
+    });
+  }
+
+  function updateHud(altM, headingDeg, speedKmh, mode, pillText) {
+    document.getElementById("altVal").textContent = fmtAlt(altM);
+
+    if (headingDeg != null && !isNaN(headingDeg)) {
+      const h = ((Math.round(headingDeg) % 360) + 360) % 360;
+      lastHeading = h;
+      document.getElementById("hdgDeg").textContent = String(h).padStart(3, "0") + "°";
+      document.getElementById("hdgCard").textContent = degToCardinal(h);
+      document.getElementById("hdgArrow").style.transform = "rotate(" + h + "deg)";
+    }
+
+    document.getElementById("spdVal").textContent =
+      speedKmh != null && !isNaN(speedKmh) ? Math.round(speedKmh) + " km/h" : "— km/h";
+
+    const pill = document.getElementById("gpsPill");
+    pill.textContent = pillText;
+    pill.className = "gps-pill " + (mode || "");
+  }
+
+  function updateGliderOnMap(lat, lon, headingDeg, accuracyM) {
+    const h = headingDeg != null && !isNaN(headingDeg) ? headingDeg : lastHeading;
+    if (!gliderMarker) {
+      gliderMarker = L.marker([lat, lon], { icon: makeGliderIcon(h), zIndexOffset: 1000 }).addTo(map);
+    } else {
+      gliderMarker.setLatLng([lat, lon]);
+      gliderMarker.setIcon(makeGliderIcon(h));
+    }
+
+    if (accuracyM && accuracyM < 500) {
+      if (!accuracyCircle) {
+        accuracyCircle = L.circle([lat, lon], {
+          radius: accuracyM,
+          color: "#38bdf8",
+          weight: 1,
+          fillColor: "#38bdf8",
+          fillOpacity: 0.12
+        }).addTo(map);
+      } else {
+        accuracyCircle.setLatLng([lat, lon]).setRadius(accuracyM);
+      }
+    }
+
+    // Smart Auto-Follow: pans smoothly WITHOUT ever changing the user's chosen zoom level!
+    if (autoFollow) {
+      map.panTo([lat, lon], { animate: true, duration: 0.35 });
+    }
+    syncRecenterButton();
+  }
+
+  // Triggered ONLY on explicit user tap (never on page load — iOS Home-Screen PWA requirement!)
+  function startGps() {
+    if (!("geolocation" in navigator)) {
+      showToast("GPS auf diesem Gerät nicht verfügbar", 4500);
+      return;
+    }
+    stopDemoFlight();
+    autoFollow = true;
+    document.getElementById("btnGps").classList.add("active");
+    syncRecenterButton();
+    requestWakeLock();
+
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener("deviceorientation", onDeviceCompass, true);
+    }
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const c = pos.coords;
+        const spdKmh = c.speed != null && c.speed >= 0 ? c.speed * 3.6 : null;
+        const hdg = c.heading != null && !isNaN(c.heading) && (spdKmh == null || spdKmh > 3)
+          ? c.heading
+          : lastHeading;
+        const acc = c.accuracy ? "±" + Math.round(c.accuracy) + "m" : "LIVE";
+        updateHud(c.altitude, hdg, spdKmh, "live", acc);
+        updateGliderOnMap(c.latitude, c.longitude, hdg, c.accuracy);
+      },
+      (err) => {
+        updateHud(null, null, null, "err", "GPS ERR");
+        if (err && err.code === 1) {
+          showToast("GPS blockiert – iPhone: Einstellungen → Datenschutz → Ortungsdienste → Safari-Websites → «Beim Verwenden» (+ Genauer Standort).", 6500);
+        } else {
+          showToast("GPS-Fehler: " + (err && err.message ? err.message : "Signal prüfen"), 4500);
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
+    );
+    showToast("Live-GPS & Auto-Zentrieren aktiv");
+  }
+
+  function stopGps() {
+    if (gpsWatchId != null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    window.removeEventListener("deviceorientation", onDeviceCompass, true);
+    autoFollow = false;
+    document.getElementById("btnGps").classList.remove("active");
+    updateHud(null, null, null, "", "GPS AUS");
+    syncRecenterButton();
+  }
+
+  function onDeviceCompass(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === "number") {
+      h = e.webkitCompassHeading;
+    } else if (e.alpha != null) {
+      h = (360 - e.alpha) % 360;
+    }
+    if (h != null && !isNaN(h) && gpsWatchId != null) {
+      lastHeading = h;
+      document.getElementById("hdgDeg").textContent = String(Math.round(h)).padStart(3, "0") + "°";
+      document.getElementById("hdgCard").textContent = degToCardinal(h);
+      document.getElementById("hdgArrow").style.transform = "rotate(" + Math.round(h) + "deg)";
+    }
+  }
+
+  // Pause auto-follow cleanly when user pans manually (keep GPS running + show 🎯 Zentrieren!)
+  map.on("dragstart", () => {
+    if (autoFollow) {
+      autoFollow = false;
+      syncRecenterButton();
+    }
+  });
+
+  recenterBtn.onclick = () => {
+    if (gliderMarker) {
+      autoFollow = true;
+      map.panTo(gliderMarker.getLatLng(), { animate: true, duration: 0.35 });
+      syncRecenterButton();
+      showToast("Auto-Zentrieren aktiv");
+    }
+  };
+
+  // ===== SCREEN WAKE LOCK =====
+  let wakeLock = null;
+  async function requestWakeLock() {
+    if (!("wakeLock" in navigator)) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      document.getElementById("btnWake").classList.add("wake-on");
+      wakeLock.addEventListener("release", () => {
+        document.getElementById("btnWake").classList.remove("wake-on");
+        wakeLock = null;
+      });
+    } catch {}
+  }
+  async function releaseWakeLock() {
+    if (wakeLock) {
+      try { await wakeLock.release(); } catch {}
+      wakeLock = null;
+    }
+    document.getElementById("btnWake").classList.remove("wake-on");
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && gpsWatchId != null && !wakeLock) {
+      requestWakeLock();
+    }
+  });
+
+  // ===== DEMO-FLUG SIMULATION (Smart Auto-Follow + Free Zoom!) =====
+  let demoTimer = null;
+  let demoIdx = 0;
+  const DEMO_TRACK = [
+    [46.6986, 7.8511, 1340, 62, 31],
+    [46.7055, 7.8690, 1480, 58, 34],
+    [46.7130, 7.8895, 1650, 55, 36],
+    [46.7215, 7.9120, 1840, 52, 38],
+    [46.7305, 7.9370, 2020, 60, 41],
+    [46.7385, 7.9640, 2190, 68, 43],
+    [46.7450, 7.9920, 2110, 76, 40],
+    [46.7510, 8.0210, 1980, 82, 39],
+    [46.7545, 8.0520, 1860, 88, 37],
+    [46.7550, 8.0840, 1790, 95, 36],
+    [46.7490, 8.1160, 1920, 108, 35],
+    [46.7400, 8.1460, 2060, 118, 38]
+  ];
+
+  function startDemoFlight() {
+    stopGps();
+    stopDemoFlight();
+    demoIdx = 0;
+    autoFollow = true;
+    const pts = [];
+    demoTrail = L.polyline([], { color: "#38bdf8", weight: 3.5, opacity: 0.9 }).addTo(map);
+    // Initial pan without forcing zoom if user already zoomed in, or pan to start
+    map.panTo([DEMO_TRACK[0][0], DEMO_TRACK[0][1]], { animate: false });
+
+    const step = () => {
+      const p = DEMO_TRACK[demoIdx % DEMO_TRACK.length];
+      pts.push([p[0], p[1]]);
+      if (pts.length > 20) pts.shift();
+      demoTrail.setLatLngs(pts);
+      updateHud(p[2], p[3], p[4], "demo", "DEMO");
+      updateGliderOnMap(p[0], p[1], p[3], 12);
+      demoIdx++;
+    };
+    step();
+    demoTimer = setInterval(step, 1200);
+
+    const btn = document.getElementById("btnDemoFlight");
+    btn.textContent = "⏹ Demo-Flug stoppen";
+    btn.classList.add("stop");
+    closeAllSheets();
+    syncRecenterButton();
+    showToast("Demo-Flug aktiv (Zoom bleibt frei!)");
+  }
+
+  function stopDemoFlight() {
+    if (demoTimer) {
+      clearInterval(demoTimer);
+      demoTimer = null;
+    }
+    if (demoTrail) {
+      map.removeLayer(demoTrail);
+      demoTrail = null;
+    }
+    const btn = document.getElementById("btnDemoFlight");
+    btn.textContent = "🪂 Demo-Flug starten (Hardergrat → Meiringen)";
+    btn.classList.remove("stop");
+    syncRecenterButton();
+  }
+
+  // ===== SHEETS UI =====
+  const backdrop = document.getElementById("sheetBackdrop");
+  const airspaceSheet = document.getElementById("airspaceSheet");
+  const menuSheet = document.getElementById("menuSheet");
+
+  function closeAllSheets() {
+    backdrop.classList.remove("open");
+    airspaceSheet.classList.remove("open");
+    menuSheet.classList.remove("open");
+  }
+  function openSheet(sheetEl) {
+    closeAllSheets();
+    backdrop.classList.add("open");
+    sheetEl.classList.add("open");
+  }
+
+  backdrop.onclick = closeAllSheets;
+  document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeAllSheets));
+
+  // ===== WIRE UP BUTTONS =====
+  document.getElementById("btnGps").onclick = () => {
+    if (gpsWatchId != null) {
+      if (!autoFollow && gliderMarker) {
+        autoFollow = true;
+        map.panTo(gliderMarker.getLatLng(), { animate: true, duration: 0.35 });
+        syncRecenterButton();
+        showToast("Auto-Zentrieren wieder aktiv");
+      } else {
+        stopGps();
+        showToast("GPS gestoppt");
+      }
+    } else {
+      startGps();
+    }
+  };
+
+  document.getElementById("btnWake").onclick = () => {
+    if (wakeLock) {
+      releaseWakeLock();
+      showToast("Bildschirm-Wach aus");
+    } else {
+      requestWakeLock();
+      showToast("Bildschirm bleibt wach");
+    }
+  };
+
+  document.getElementById("btnAirspaceSheet").onclick = () => {
+    renderAirspaceSheet();
+    openSheet(airspaceSheet);
+  };
+  document.getElementById("btnMenuSheet").onclick = () => openSheet(menuSheet);
+  document.getElementById("btnWindRefresh").onclick = () => fetchLiveWind(true);
+
+  function bindLayerToggle(btnId, layer, label, onEnable, onDisable) {
+    const btn = document.getElementById(btnId);
+    btn.onclick = () => {
+      const on = btn.classList.toggle("on");
+      if (on) {
+        layer.addTo(map);
+        if (onEnable) onEnable();
+      } else {
+        map.removeLayer(layer);
+        if (onDisable) onDisable();
+      }
+      showToast(label + ": " + (on ? "EIN" : "AUS"));
+    };
+  }
+  bindLayerToggle("togCable", cableLayer, "BAZL Kabel");
+  bindLayerToggle("togKk7", kk7Layer, "kk7 Thermik");
+  bindLayerToggle("togWind", windGroup, "Live-Wind", renderVisibleWindMarkers);
+  bindLayerToggle("togAirspace", airspaceGroup, "Lufträume", () => lsrGroup.addTo(map), () => map.removeLayer(lsrGroup));
+  bindLayerToggle("togTakeoffs", takeoffGroup, "Startplätze");
+
+  document.querySelectorAll("#baseMapGrid [data-base]").forEach((btn) => {
+    btn.onclick = () => {
+      const key = btn.getAttribute("data-base");
+      if (key === currentBase) return;
+      map.removeLayer(baseLayers[currentBase]);
+      baseLayers[key].addTo(map);
+      baseLayers[key].bringToBack();
+      currentBase = key;
+      document.querySelectorAll("#baseMapGrid [data-base]").forEach((b) => b.classList.toggle("active", b === btn));
+    };
+  });
+
+  const kk7Slider = document.getElementById("kk7Opacity");
+  kk7Slider.oninput = () => {
+    const v = parseInt(kk7Slider.value, 10);
+    document.getElementById("kk7OpacityLbl").textContent = v + "%";
+    kk7Layer.setOpacity(v / 100);
+  };
+
+  document.querySelectorAll("[data-jump]").forEach((btn) => {
+    btn.onclick = () => {
+      const [lat, lon, z] = btn.getAttribute("data-jump").split(",").map(Number);
+      autoFollow = false;
+      syncRecenterButton();
+      map.setView([lat, lon], z);
+      closeAllSheets();
+    };
+  });
+
+  document.getElementById("btnDemoFlight").onclick = () => {
+    if (demoTimer) {
+      stopDemoFlight();
+      updateHud(null, null, null, "", "GPS AUS");
+      showToast("Demo-Flug gestoppt");
+    } else {
+      startDemoFlight();
+    }
+  };
+
+  document.getElementById("btnAllMilOff").onclick = () => {
+    manualMilOverride = true;
+    for (const a of AIRSPACES) if (a.toggleable) asState.activeMap[a.id] = false;
+    saveAirspaceState();
+    showToast("Alle MIL-Zonen auf INAKTIV");
+  };
+  document.getElementById("btnAllMilOn").onclick = () => {
+    manualMilOverride = true;
+    for (const a of AIRSPACES) if (a.toggleable) asState.activeMap[a.id] = true;
+    saveAirspaceState();
+    showToast("Alle MIL-Zonen auf AKTIV");
+  };
+  document.getElementById("btnImportDabs").onclick = () => {
+    applyDabsImport(document.getElementById("dabsInput").value);
+  };
+  document.getElementById("dabsFile").onchange = (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById("dabsInput").value = String(reader.result || "");
+      applyDabsImport(String(reader.result || ""));
+    };
+    reader.readAsText(file);
+  };
+
+
+  // ===== AUTOMATIC DABS (dabs-today.json) — only ACTIVE LSRs are drawn =====
+  const DABS_URL = "./dabs-today.json";
+  const DABS_RELOAD_MS = 15 * 60 * 1000;
+  const MIL_ALIASES = {
+    "meiringen-ctr": ["LSMM_CTR"], "meiringen-tma": ["LSMM_TMA"], "meiringen": ["LSMM_CTR", "LSMM_TMA"], "lsmm": ["LSMM_CTR", "LSMM_TMA"],
+    "sion-ctr": ["LSGS_CTR"], "sion-tma": ["LSGS_TMA"], "sion": ["LSGS_CTR", "LSGS_TMA"], "lsgs": ["LSGS_CTR", "LSGS_TMA"],
+    "emmen-ctr": ["LSME_CTR"], "emmen": ["LSME_CTR"], "lsme": ["LSME_CTR"],
+    "alpnach-ctr": ["LSMA_CTR"], "alpnach": ["LSMA_CTR"], "lsma": ["LSMA_CTR"],
+    "buochs-ctr": ["LSZC_CTR"], "buochs": ["LSZC_CTR"], "lszc": ["LSZC_CTR"],
+    "payerne-ctr": ["LSMP_CTR"], "payerne": ["LSMP_CTR"], "lsmp": ["LSMP_CTR"],
+    "reichenbach": ["LSGR_DABS"], "reichenbach-kandertal": ["LSGR_DABS"], "lsgr": ["LSGR_DABS"], "lsgr_dabs": ["LSGR_DABS"]
+  };
+  let dabsData = null;
+  let dabsLoadState = "loading"; // loading | ok | none | stale
+  let manualMilOverride = false;
+  let lsrRenderedCount = 0;
+
+  function zurichDateStr(d) {
+    try {
+      const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit" }).format(d || new Date());
+      return p;
+    } catch { return (d || new Date()).toISOString().slice(0, 10); }
+  }
+
+  function resolveMilIds(key) {
+    const k = String(key || "").trim();
+    const direct = AIRSPACES.find((a) => a.id.toUpperCase() === k.toUpperCase());
+    if (direct) return [direct.id];
+    return MIL_ALIASES[k.toLowerCase()] || [];
+  }
+
+  function activeLsrsOf(data) {
+    if (!data || !Array.isArray(data.activeLsrs)) return [];
+    return data.activeLsrs.filter((z) => z && z.active !== false && (Array.isArray(z.polygon) && z.polygon.length >= 3 || (z.circle && isFinite(z.circle.lat) && isFinite(z.circle.lon) && isFinite(z.circle.radiusNm))));
+  }
+
+  function lsrLabelCenter(z) {
+    if (Array.isArray(z.polygon) && z.polygon.length >= 3) {
+      let la = 0, lo = 0;
+      for (const p of z.polygon) { la += +p[0]; lo += +p[1]; }
+      return [la / z.polygon.length, lo / z.polygon.length];
+    }
+    return [+z.circle.lat, +z.circle.lon];
+  }
+
+  function renderActiveLsrs() {
+    lsrGroup.clearLayers();
+    lsrRenderedCount = 0;
+    const list = dabsData ? activeLsrsOf(dabsData) : [];
+    for (const z of list) {
+      const style = { color: "#ff2a2a", weight: 3.5, opacity: 1, fillColor: "#ff2a2a", fillOpacity: 0.22 };
+      const shape = (Array.isArray(z.polygon) && z.polygon.length >= 3)
+        ? L.polygon(z.polygon.map((p) => [+p[0], +p[1]]), style)
+        : L.circle([+z.circle.lat, +z.circle.lon], Object.assign({ radius: +z.circle.radiusNm * 1852 }, style));
+      const band = [z.lower, z.upper].filter(Boolean).join("–");
+      const sub = [band, z.timeWindow].filter(Boolean).join(" · ");
+      const labelHtml =
+        '<div class="as-pill active">' +
+          '<span>' + String(z.name || z.id || "LSR") + ' · AKTIV</span>' +
+          (sub ? '<span class="as-sub">' + sub + '</span>' : "") +
+        '</div>';
+      shape.bindPopup(
+        '<div class="pop-title">' + (z.name || "LSR") + '</div>' +
+        '<div class="pop-grid">' +
+          '<span class="pop-k">Status</span><span class="pop-v"><span style="color:#fca5a5;font-weight:900;">🔴 AKTIV</span></span>' +
+          '<span class="pop-k">Typ</span><span class="pop-v">' + (z.type || "LSR") + '</span>' +
+          '<span class="pop-k">Untergrenze</span><span class="pop-v">' + (z.lower || "—") + '</span>' +
+          '<span class="pop-k">Obergrenze</span><span class="pop-v">' + (z.upper || "—") + '</span>' +
+          '<span class="pop-k">Zeitfenster</span><span class="pop-v">' + (z.timeWindow || "—") + '</span>' +
+        '</div>' + (z.note ? '<div style="margin-top:6px;font-size:11px;color:#cbd5e1;">' + String(z.note) + '</div>' : "")
+      );
+      shape.addTo(lsrGroup);
+      L.marker(lsrLabelCenter(z), {
+        interactive: false,
+        icon: L.divIcon({ className: "wind-marker", html: '<div style="transform:translate(-50%,-50%)">' + labelHtml + '</div>', iconSize: [0, 0] }),
+        zIndexOffset: 380
+      }).addTo(lsrGroup);
+      lsrRenderedCount++;
+    }
+    if (!map.hasLayer(airspaceGroup) && map.hasLayer(lsrGroup)) map.removeLayer(lsrGroup);
+    updateDabsBanner();
+    updateActiveBadge();
+  }
+
+  function updateActiveBadge() {
+    let n = lsrRenderedCount;
+    for (const a of AIRSPACES) if (a.toggleable && asState.activeMap[a.id]) n++;
+    const badge = document.getElementById("asActiveBadge");
+    badge.textContent = String(n);
+    badge.classList.toggle("all-clear", n === 0);
+  }
+
+  function fmtDabsStand(data) {
+    const d = data && data.generatedAt ? new Date(data.generatedAt) : null;
+    if (!d || isNaN(d.getTime())) return data && data.date ? data.date : "—";
+    return d.toLocaleDateString("de-CH", { timeZone: "Europe/Zurich" }) + " " + fmtTimeZurich(d);
+  }
+
+  function updateDabsBanner() {
+    const el = document.getElementById("dabsAutoStatus");
+    if (!el) return;
+    if (dabsLoadState === "ok" && dabsData) {
+      const milN = Array.isArray(dabsData.activeMilIds) ? dabsData.activeMilIds.length : 0;
+      let txt = "DABS Stand: " + fmtDabsStand(dabsData) + " · " + lsrRenderedCount + " aktive LSR" + (lsrRenderedCount === 1 ? "" : "s");
+      if (dabsData.milStatusKnown) txt += " · " + milN + " aktive MIL-Zone" + (milN === 1 ? "" : "n");
+      else txt += " · MIL-Status manuell setzen";
+      if (dabsData.dabsVersion) txt += " · V" + dabsData.dabsVersion;
+      el.textContent = txt;
+      el.style.borderColor = lsrRenderedCount ? "rgba(255,42,42,0.7)" : "rgba(16,185,129,0.5)";
+    } else if (dabsLoadState === "stale" && dabsData) {
+      el.textContent = "DABS veraltet (Stand " + (dabsData.date || "—") + ") – heute neu prüfen";
+      el.style.borderColor = "rgba(245,158,11,0.6)";
+    } else if (dabsLoadState === "loading") {
+      el.textContent = "DABS: wird geladen…";
+    } else {
+      el.textContent = "Kein aktives DABS geladen";
+    }
+  }
+
+  function applyDabsData(data, manual) {
+    dabsData = data;
+    const today = zurichDateStr();
+    if (data.date && data.date !== today && !manual) {
+      dabsLoadState = "stale";
+      dabsData = Object.assign({}, data, { activeLsrs: [] });
+      renderActiveLsrs();
+      return;
+    }
+    dabsLoadState = "ok";
+    if (data.milStatusKnown && Array.isArray(data.activeMilIds) && (!manualMilOverride || manual)) {
+      const active = new Set();
+      for (const k of data.activeMilIds) for (const id of resolveMilIds(k)) active.add(id);
+      for (const a of AIRSPACES) if (a.toggleable) asState.activeMap[a.id] = active.has(a.id);
+      asState.updatedAt = data.generatedAt || new Date().toISOString();
+      try { localStorage.setItem(AS_STATE_KEY, JSON.stringify(asState)); } catch {}
+      renderAirspaces();
+      renderAirspaceSheet();
+    }
+    renderActiveLsrs();
+  }
+
+  async function fetchDabsToday() {
+    if (location.protocol === "file:") {
+      // Local file: browsers block fetching ./dabs-today.json — use manual import instead.
+      if (!dabsData) dabsLoadState = "none";
+      updateDabsBanner();
+      return;
+    }
+    try {
+      const resp = await fetch(DABS_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if (!data || typeof data !== "object") throw new Error("invalid");
+      applyDabsData(data, false);
+    } catch {
+      if (!dabsData) dabsLoadState = "none";
+      updateDabsBanner();
+    }
+  }
+
+  // ===== INITIAL RENDER (NO AUTO-GPS ON LOAD!) =====
+  renderAirspaces();
+  fetchLiveWind(false);
+  fetchDabsToday();
+  setInterval(fetchDabsToday, DABS_RELOAD_MS);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") fetchDabsToday(); });
+  setInterval(() => fetchLiveWind(true), WIND_REFRESH_MS);
+  setInterval(() => { if (Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true); }, 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true);
+  });
+  window.addEventListener("pageshow", () => {
+    if (Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true);
+  });
+})();
+</script>
+</body>
+</html>
