@@ -1224,7 +1224,7 @@
   }).addTo(map);
 
   // Single-image BAZL cable WMS with padded bottom bbox so the WMS "Last update" stamp sits off-screen
-  // v3.0.4: Viewport-culled official BAZL Seile (precomputed bboxes -> renders only ~150 local lines at zoom >= 11 in <1ms!)
+  // v3.0.5: Viewport-culled official BAZL Seile (precomputed bboxes -> renders only ~150 local lines at zoom >= 11 in <1ms!)
   const cableCanvasRenderer = L.canvas({ padding: 0.25 });
   const cableLayer = L.layerGroup().addTo(map);
   let bazlSeileIndex = null;
@@ -2271,19 +2271,15 @@
         } else {
           prevFix = here;
         }
+        // v3.0.5: Never let indoor GPS drift (spdKmh == null) permanently lock out the iPhone compass!
         const gpsHdgOk = c.heading != null && isFinite(c.heading) && c.heading >= 0;
         let hdg;
-        if (gpsHdgOk && (spdKmh == null ? moved > 5 : spdKmh > 4)) {
-          hdg = c.heading; gpsMoving = true;
-        } else if (!gpsHdgOk && trackHeading != null && (spdKmh != null ? spdKmh > 4 : moved > 5 || (gpsMoving && spdKmh == null))) {
-          hdg = trackHeading; gpsMoving = true;
-        } else if (spdKmh != null && spdKmh <= 4) {
-          gpsMoving = false;
-          hdg = compassHeading != null ? compassHeading : lastHeading;
-        } else if (spdKmh == null && moved <= 5 && !gpsMoving) {
-          hdg = compassHeading != null ? compassHeading : lastHeading;
+        if (spdKmh != null && spdKmh >= 8 && (gpsHdgOk || trackHeading != null)) {
+          gpsMoving = true;
+          hdg = gpsHdgOk ? c.heading : trackHeading;
         } else {
-          hdg = gpsMoving && trackHeading != null ? trackHeading : (compassHeading != null ? compassHeading : lastHeading);
+          gpsMoving = false;
+          hdg = compassHeading != null ? compassHeading : (gpsHdgOk ? c.heading : lastHeading);
         }
         const acc = c.accuracy ? "±" + Math.round(c.accuracy) + "m" : "LIVE";
         updateHud(c.altitude, hdg, spdKmh, "live", acc);
@@ -2889,7 +2885,7 @@
     let userZoomed = false;
     const bindZoom = (el, d) => {
       let last = 0;
-      const go = (e) => { e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - last < 180) return; last = t; userZoomed = true; if (d > 0) map.zoomIn(1); else map.zoomOut(1); };
+      const go = (e) => { e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - last < 180) return; last = t; userZoomed = true; if (d > 0) map.zoomIn(1, { animate: false }); else map.zoomOut(1, { animate: false }); };
       el.addEventListener("pointerdown", go);
       el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
     };
@@ -2933,7 +2929,7 @@
     map.getContainer().addEventListener("touchstart", (e) => { if (e.touches.length >= 2) touches = 2; }, { passive: true });
     map.on("zoomend", () => { if (touches >= 2) { userZoomed = true; touches = 0; } });
 
-    // v3.0.4: btnCenter2 handled exclusively by window.__snapToInFlight (no duplicate conflict!)
+    // v3.0.5: btnCenter2 handled exclusively by window.__snapToInFlight (no duplicate conflict!)
     document.getElementById("btnGpsStop").onclick = () => {
       if (gpsWatchId != null) { stopGps(); showToast("GPS gestoppt"); }
       else if (demoTimer != null) { stopDemoFlight(); showToast("Demo-Flug gestoppt"); }
@@ -3038,7 +3034,6 @@
     };
     function applyBearing(b) {
       if (typeof map.setBearing !== "function") return;
-      if (map._animatingZoom) return; // never fight Leaflet zoom transition
       isInternalRot = true;
       try {
         curBearing = normDeg(b);
@@ -3055,10 +3050,6 @@
     function tickSmooth(ts) {
       rafId = null; // ALWAYS clear first so an error or iOS suspend can NEVER freeze the loop!
       if (rotMode === "manual") return;
-      if (map._animatingZoom) {
-        rafId = requestAnimationFrame(tickSmooth);
-        return;
-      }
       if (ts && (ts - lastRotFrameAt) < 38) {
         rafId = requestAnimationFrame(tickSmooth);
         return;
@@ -3109,6 +3100,14 @@
     syncTouchRotate();
     window.__getBearing = () => (typeof map.getBearing === "function" ? map.getBearing() : -1);
 
+    map.on("zoomend", () => {
+      if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
+        applyBearing(360 - lastHeading);
+      } else if (rotMode === "north") {
+        applyBearing(0);
+      }
+    });
+
     map.on("rotate", () => {
       if (isInternalRot || rotMode !== "manual") return;
       if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
@@ -3152,7 +3151,7 @@
 
     updateRotUI();
 
-    // ===== v3.0.4: iOS APP-SWITCH / PHONE-CALL INSTANT RESUME =====
+    // ===== v3.0.5: iOS APP-SWITCH / PHONE-CALL INSTANT RESUME =====
     let lastResumeAt = 0;
     function resumeAfterAppSwitch() {
       if (document.hidden) return;
