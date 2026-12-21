@@ -901,6 +901,16 @@
     filter: drop-shadow(0 0 1px rgba(0,0,0,0.95)) drop-shadow(0 0 0.9px rgba(37,99,235,0.95)) contrast(1.35) saturate(1.55);
   }
 
+
+  /* v3.0.1: Zero white grid seams on rotated iOS Safari tiles (never override width/height so kk7 upscaling works!) */
+  .leaflet-container { background: #1e293b !important; }
+  .leaflet-tile-pane { filter: none; }
+  .leaflet-tile {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
 </style>
 </head>
 <body>
@@ -1130,6 +1140,22 @@
   ];
 
   // ===== MAP INIT =====
+  
+  // v3.0.1: Eliminate rotated tile sub-pixel seams in iOS Safari by slightly over-scaling each tile image by 1.01x
+  (function fixRotatedTileSeams() {
+    const origCreate = L.TileLayer.prototype.createTile;
+    L.TileLayer.prototype.createTile = function(coords, done) {
+      const tile = origCreate.call(this, coords, done);
+      tile.style.outline = "none";
+      // Wrap or add subtle 1px border-bleed via clip-free box-sizing only on opaque base tiles (not kk7 transparent tiles)
+      if (this.options && (this.options.opacity == null || this.options.opacity >= 0.99)) {
+        tile.style.transformOrigin = "center center";
+        tile.style.scale = "1.012";
+      }
+      return tile;
+    };
+  })();
+
   const map = L.map("map", {
     center: [46.6863, 7.8632],
     zoom: 15,
@@ -1174,47 +1200,43 @@
   }).addTo(map);
 
   // Single-image BAZL cable WMS with padded bottom bbox so the WMS "Last update" stamp sits off-screen
+  // v3.0: 10,881 official BAZL Seile (CABLE_CAR + CATENARY, without power lines) rendered natively on GPU Canvas!
+  const cableCanvasRenderer = L.canvas({ padding: 0.35 });
   const cableLayer = L.layerGroup().addTo(map);
-  let cableImg = null;
-  let cableTimer = null;
-  function refreshCableOverlay() {
-    if (!map.hasLayer(cableLayer)) return;
-    const sz = map.getSize();
-    if (!sz || sz.x < 10 || sz.y < 10) return;
-    // Rotation-safe geographic bounds with 15% vertical pad so BAZL "Last update" stamp sits off-screen
-    const b = map.getBounds();
-    const latSpan = b.getNorth() - b.getSouth();
-    const lngSpan = b.getEast() - b.getWest();
-    const south = b.getSouth() - latSpan * 0.16;
-    const north = b.getNorth() + latSpan * 0.16;
-    const west = b.getWest() - lngSpan * 0.08;
-    const east = b.getEast() + lngSpan * 0.08;
-    const pSW = L.CRS.EPSG3857.project(L.latLng(south, west));
-    const pNE = L.CRS.EPSG3857.project(L.latLng(north, east));
-    // Cap bitmap at 680x960 so iPhone Safari GPU RAM never spikes or shows a white grid!
-    const aspect = Math.max(0.4, Math.min(2.4, (pNE.y - pSW.y) / Math.max(1, pNE.x - pSW.x)));
-    const w = 680;
-    const h = Math.min(1024, Math.max(400, Math.round(w * aspect)));
-    const url = "https://wms.geo.admin.ch/?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1"
-      + "&LAYERS=ch.bazl.luftfahrthindernis&STYLES=&FORMAT=image/png&TRANSPARENT=true"
-      + "&SRS=EPSG:3857&WIDTH=" + w + "&HEIGHT=" + h
-      + "&BBOX=" + [pSW.x, pSW.y, pNE.x, pNE.y].join(",");
-    const bounds = L.latLngBounds([south, west], [north, east]);
-    const nextImg = L.imageOverlay(url, bounds, { opacity: 0.98, interactive: false, zIndex: 420, className: "bazl-cable-img" });
-    nextImg.once("load", () => {
-      if (cableImg && cableLayer.hasLayer(cableImg)) cableLayer.removeLayer(cableImg);
-      cableImg = nextImg;
-    });
-    nextImg.addTo(cableLayer);
+  let bazlSeileLoaded = false;
+  async function loadBazlVectorSeile() {
+    if (bazlSeileLoaded) return;
+    try {
+      const res = await fetch("./bazl-seile.json?v=30", { cache: "default" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const lines = data.seile || [];
+      if (!lines.length) return;
+      L.polyline(lines, {
+        renderer: cableCanvasRenderer,
+        color: "#000000",
+        weight: 5.2,
+        opacity: 0.72,
+        smoothFactor: 1.4,
+        interactive: false
+      }).addTo(cableLayer);
+      L.polyline(lines, {
+        renderer: cableCanvasRenderer,
+        color: "#ff1e8a",
+        weight: 2.8,
+        opacity: 0.96,
+        smoothFactor: 1.4,
+        interactive: false
+      }).addTo(cableLayer);
+      bazlSeileLoaded = true;
+    } catch (e) {
+      console.warn("BAZL vector seile load failed:", e);
+    }
   }
-  function scheduleCableRefresh() {
-    clearTimeout(cableTimer);
-    cableTimer = setTimeout(refreshCableOverlay, 380);
-  }
-  map.on("moveend zoomend", scheduleCableRefresh);
-  cableLayer.on("add", scheduleCableRefresh);
+  loadBazlVectorSeile();
+  cableLayer.on("add", loadBazlVectorSeile);
   cableLayer.on("remove", () => { cableLayer.clearLayers(); cableImg = null; });
-  setTimeout(refreshCableOverlay, 80);
+  setTimeout(loadBazlVectorSeile, 80);
 
   const segelOverlayLayer = L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
     opacity: 0.65,
@@ -2066,10 +2088,10 @@
   function updateGliderOnMap(lat, lon, headingDeg, accuracyM) {
     const h = headingDeg != null && !isNaN(headingDeg) ? headingDeg : lastHeading;
     if (!gliderMarker) {
-      gliderMarker = L.marker([lat, lon], { icon: makeGliderIcon(h), zIndexOffset: 1000 }).addTo(map);
+      gliderMarker = L.marker([lat, lon], { icon: makeGliderIcon(0), zIndexOffset: 1000 }).addTo(map);
     } else {
       gliderMarker.setLatLng([lat, lon]);
-      gliderMarker.setIcon(makeGliderIcon(h));
+      gliderMarker.setIcon(makeGliderIcon(0));
     }
 
     if (accuracyM && accuracyM < 500) {
@@ -2930,25 +2952,30 @@
       if (rotMode !== "course" || headingDeg == null || isNaN(headingDeg)) return;
       setTargetBearing(360 - headingDeg);
     };
+    function syncTouchRotate() {
+      if (map.touchRotate) {
+        if (rotMode === "manual") map.touchRotate.enable();
+        else map.touchRotate.disable();
+      }
+    }
     window.__setRotMode = function(m) {
       rotMode = m;
+      syncTouchRotate();
       if (m === "north") setTargetBearing(0);
       else if (m === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
         setTargetBearing(360 - lastHeading);
       }
+      if (typeof lastHeading === "number" && isFinite(lastHeading)) window.__syncGliderTransform(lastHeading);
       updateRotUI();
     };
+    syncTouchRotate();
     window.__getBearing = () => (typeof map.getBearing === "function" ? map.getBearing() : -1);
 
     map.on("rotate", () => {
-      if (isInternalRot) return;
+      if (isInternalRot || rotMode !== "manual") return;
       if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
-      if (rotMode !== "manual") {
-        rotMode = "manual";
-        updateRotUI();
-      } else if (rotNeedle) {
-        rotNeedle.style.transform = `rotate(${Math.round(curBearing)}deg)`;
-      }
+      if (rotNeedle) rotNeedle.style.transform = `rotate(${Math.round(curBearing)}deg)`;
+      if (typeof lastHeading === "number" && isFinite(lastHeading)) window.__syncGliderTransform(lastHeading);
     });
 
     let prevFed = null;
@@ -2966,9 +2993,12 @@
       if (rotMode === "course") {
         window.__setRotMode("north");
         if (typeof showToast === "function") showToast("🧭 Nord oben");
+      } else if (rotMode === "north") {
+        window.__setRotMode("manual");
+        if (typeof showToast === "function") showToast("↻ Frei drehen (2 Finger)");
       } else {
         window.__setRotMode("course");
-        if (typeof showToast === "function") showToast("🧭 Karte dreht in Flugrichtung");
+        if (typeof showToast === "function") showToast("🧭 Karte dreht 1:1 in Flugrichtung");
       }
     }
     if (btnRot) btnRot.addEventListener("click", cycleRotMode);
