@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-21",
+  "generatedAt": "2026-12-21T21:26:30+01:00",
+  "source": "Skyguide DABS (skybriefing.com)",
+  "sourceUrl": "https://www.skybriefing.com/en/dabs",
+  "dabsVersion": 4,
+  "dabsGenerated": "21.12.2026 14:45 UTC",
+  "activeMilIds": [],
+  "milStatusKnown": false,
+  "activeLsrs": [],
+  "notamRows": {
+    "chartSide": [],
+    "notShownOnChart": [
+      {
+        "notam": "W3286/26",
+        "validityUtc": "0000-2359",
+        "lower": "FL130",
+        "upper": "FL150",
+        "center": [
+          46.75,
+          8.133333
+        ],
+        "radiusNm": 98.1,
+        "text": "MIL OFF: UPPER LIMIT AIRSPACE ECHO OVER ALPS FL150. REF VFR MANUAL GEN 1-0-5 PARAGRAPH 6."
+      }
+    ]
+  },
+  "chartAnalysis": {
+    "available": true,
+    "redPixelsTotal": 20139,
+    "componentsOutsideLegend": 116,
+    "largeRedComponents": [],
+    "georeferenced": true
+  },
+  "notes": [
+    "W3286/26 (0000-2359 UTC, FL130–FL150): MIL OFF: UPPER LIMIT AIRSPACE ECHO OVER ALPS FL150. REF VFR MANUAL GEN 1-0-5 PARAGRAPH 6."
+  ],
+  "summary": "0 aktive LSR · Firings/AIP-Areas/Warnings: None · rote Aktiv-Flächen auf DABS-Karte: 0 · MIL CTR/TMA-Status nicht separat im DABS-Text ausgewiesen"
+}
