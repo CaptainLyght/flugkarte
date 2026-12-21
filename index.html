@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Flugkarte">
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
-<title>Flugkarte iPhone v3.1.0 – Live In-Flight Map</title>
+<title>Flugkarte iPhone v3.2.0 – Live In-Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -713,30 +713,30 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(126px + var(--safe-bottom));
-    transform: translateX(-50%) translateY(20px);
+    top: calc(54px + var(--safe-top));
+    transform: translateX(-50%) translateY(-10px);
     z-index: 980;
     background: rgba(15, 23, 42, 0.96);
     color: #f8fafc;
     border: 1px solid rgba(56, 189, 248, 0.55);
     border-radius: 12px;
-    padding: 9px 14px;
+    padding: 8px 14px;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.35;
     opacity: 0;
     pointer-events: none;
-    transition: all 0.22s ease;
-    max-width: 92vw;
+    transition: all 0.2s ease;
+    max-width: 90vw;
     text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   /* ===== v2.4 burnair Go style ===== */
   .leaflet-control-attribution { margin-bottom: calc(128px + var(--safe-bottom)) !important; }
-  /* v2.4.4: Giant separated ski-glove zoom zones: + top-left, - top-right */
+  /* v3.2.0: Giant separated ski-glove zoom zones with clean center corridor for KURS ↑ pill */
   .zoom-big {
     position: fixed;
-    top: calc(4px + var(--safe-top));
+    top: calc(48px + var(--safe-top));
     left: 0; right: 0;
     z-index: 885;
     display: flex;
@@ -747,13 +747,13 @@
   }
   .zoom-big button {
     pointer-events: auto;
-    width: 48vw; max-width: 225px;
-    height: 235px;
+    width: 34vw; max-width: 155px;
+    height: 210px;
     border-radius: 28px;
     border: none;
     background: transparent;
     color: rgba(255, 255, 255, 0.62);
-    font-size: 250px; font-weight: 200; line-height: 1;
+    font-size: 210px; font-weight: 200; line-height: 1;
     display: flex; align-items: center; justify-content: center;
     padding: 0 0 14px 0;
     text-shadow: 0 0 16px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.7);
@@ -819,8 +819,23 @@
     transform: translateX(-50%) scale(0.96) !important;
   }
   #preflightLayers { background: rgba(255,255,255,0.04); border-color: var(--border-hud); box-shadow: none; }
-  /* v2.4.2: Airspace status strictly automatic (no manual HX override buttons) */
-  #btnAllHxOn, #btnAllHxOff, .as-row button, .as-toggle, .hx-btn { display: none !important; }
+  /* v3.2.0: Airspace status strictly automatic (no manual HX override buttons; read-only status badges visible) */
+  #btnAllHxOn, #btnAllHxOff, #btnAllMilOn, #btnAllMilOff, .as-toggle, .hx-btn { display: none !important; }
+  .as-status-badge {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  .as-status-badge.active-zone { border-color: rgba(239,68,68,0.65); background: rgba(220,38,38,0.22); color: #fecaca; }
+  .as-status-badge.hx-zone { border-color: rgba(251,191,36,0.55); background: rgba(217,119,6,0.22); color: #fde68a; }
+  .as-status-badge.inactive-zone { border-color: rgba(148,163,184,0.35); background: rgba(148,163,184,0.12); color: #cbd5e1; }
 
   /* v2.4.3: Smart zero-waste bottom cockpit HUD */
   .hud-flight {
@@ -992,9 +1007,8 @@
     <button class="sheet-close" data-close>✕</button>
   </div>
 
-  <div class="seg-grid" style="margin-bottom:10px;">
-    <button id="btnAllMilOff" class="seg-btn">🟢 Alle HX Inaktiv</button>
-    <button id="btnAllMilOn" class="seg-btn">🔴 Alle HX Aktiv</button>
+  <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
+    ℹ️ Status 100% automatisch nach Schweizer Ortszeit (Europe/Zurich) &amp; DABS – alle Grenzen bleiben zur Sicherheit rot markiert.
   </div>
 
   <div id="airspaceList"></div>
@@ -1241,12 +1255,14 @@
       attribution: "© swisstopo"
     }),
     segel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
-      maxZoom: 15,
+      maxNativeZoom: 15,
+      maxZoom: 18,
       updateInterval: 350,
       attribution: "© BAZL / swisstopo"
     }),
     otm: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-      maxZoom: 17,
+      maxNativeZoom: 17,
+      maxZoom: 18,
       updateInterval: 350,
       attribution: "© OpenTopoMap"
     })
@@ -1268,6 +1284,7 @@
   // v3.1.0: Viewport-culled, zoom-gated & capped official BAZL Seile on shared Canvas renderer (0ms when zoomed out!)
   const cableLayer = L.layerGroup().addTo(map);
   let bazlSeileIndex = null;
+  let bazlSeilePromise = null;
   let bazlRenderTimer = null;
 
   function renderViewportSeile() {
@@ -1309,33 +1326,38 @@
   }
   async function loadBazlVectorSeile() {
     if (bazlSeileIndex) { renderViewportSeile(); return; }
-    try {
-      const res = await fetch("./bazl-seile.json?v=31", { cache: "default" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      const lines = data.seile || [];
-      bazlSeileIndex = lines.map(pts => {
-        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-        for (let j = 0; j < pts.length; j++) {
-          const la = pts[j][0], lo = pts[j][1];
-          if (la < minLat) minLat = la;
-          if (la > maxLat) maxLat = la;
-          if (lo < minLng) minLng = lo;
-          if (lo > maxLng) maxLng = lo;
-        }
-        return { minLat, maxLat, minLng, maxLng, pts };
-      });
-      window.__bazlSeileCount = bazlSeileIndex.length;
-      renderViewportSeile();
-    } catch (e) {
-      console.warn("BAZL vector seile load failed:", e);
-    }
+    if (bazlSeilePromise) { await bazlSeilePromise; renderViewportSeile(); return; }
+    bazlSeilePromise = (async () => {
+      try {
+        const res = await fetch("./bazl-seile.json?v=32", { cache: "default" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const lines = data.seile || [];
+        bazlSeileIndex = lines.map(pts => {
+          let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+          for (let j = 0; j < pts.length; j++) {
+            const la = pts[j][0], lo = pts[j][1];
+            if (la < minLat) minLat = la;
+            if (la > maxLat) maxLat = la;
+            if (lo < minLng) minLng = lo;
+            if (lo > maxLng) maxLng = lo;
+          }
+          return { minLat, maxLat, minLng, maxLng, pts };
+        });
+        window.__bazlSeileCount = bazlSeileIndex.length;
+        renderViewportSeile();
+      } catch (e) {
+        console.warn("BAZL vector seile load failed:", e);
+      } finally {
+        bazlSeilePromise = null;
+      }
+    })();
+    await bazlSeilePromise;
   }
   map.on("moveend zoomend", scheduleViewportSeile);
   loadBazlVectorSeile();
   cableLayer.on("add", loadBazlVectorSeile);
   cableLayer.on("remove", () => { cableLayer.clearLayers(); });
-  setTimeout(loadBazlVectorSeile, 80);
 
   const segelOverlayLayer = L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
     opacity: 0.65,
@@ -1560,9 +1582,7 @@
         ? '<span style="color:#fca5a5;font-weight:900;">🔴 AKTIV</span>'
         : '<span style="color:#fecaca;font-weight:900;">⚪ INAKTIV (Grenze trotzdem rot)</span>';
 
-      const toggleBtnHtml = (a.toggleable && !isLsr)
-        ? '<button data-as-pop="' + a.id + '" style="margin-top:8px;width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;font-weight:800;cursor:pointer;">Status umschalten (AKTIV/INAKTIV)</button>'
-        : "";
+      const toggleBtnHtml = "";
       const hxNote = isLsr
         ? (a.dabs ? 'Heute laut DABS aktiv' + (lsrTodayInfo(a) ? ': ' + lsrTodayInfo(a) : '') + '. Nicht einfliegen.' : 'Gefahren-/Sperrgebiet gemäss SHV/BAZL.')
         : a.hx
@@ -1741,31 +1761,20 @@
         closeAllSheets();
       };
 
-      const btn = document.createElement("button");
-      if ((!a.toggleable || isLsrRow) && !hxLabel && isActive) {
-        btn.className = "status-toggle active-zone";
-        btn.textContent = "🔴 AKTIV";
-      } else if ((!a.toggleable || isLsrRow) && hxLabel) {
-        btn.className = "status-toggle inactive-zone";
-        btn.textContent = "🟡 HX";
-      } else if (!a.toggleable || isLsrRow) {
-        btn.className = "status-toggle inactive-zone";
-        btn.textContent = "⚪ INAKTIV";
+      const badge = document.createElement("span");
+      if (hxLabel) {
+        badge.className = "as-status-badge hx-zone";
+        badge.textContent = "🟡 HX";
+      } else if (isActive) {
+        badge.className = "as-status-badge active-zone";
+        badge.textContent = "🔴 AKTIV";
       } else {
-        btn.className = "status-toggle " + (isActive ? "active-zone" : "inactive-zone");
-        btn.style.borderColor = "#dc2626";
-        btn.textContent = hxLabel ? "🟡 HX" : (isActive ? "🔴 AKTIV" : "⚪ INAKTIV");
-        btn.onclick = () => {
-          manualMilOverride = true;
-          const cur = hxLabel ? false : isActive;
-          asState.activeMap[a.id] = !cur;
-          manualStatus[a.id] = !cur;
-          saveAirspaceState();
-        };
+        badge.className = "as-status-badge inactive-zone";
+        badge.textContent = "⚪ INAKTIV";
       }
 
       row.appendChild(info);
-      row.appendChild(btn);
+      row.appendChild(badge);
       list.appendChild(row);
     }
   }
@@ -2240,19 +2249,32 @@
     interactive: false
   }).addTo(map);
 
+  let trackSaveTimer = null;
+  function flushLiveTrackStorage() {
+    clearTimeout(trackSaveTimer);
+    trackSaveTimer = null;
+    try { localStorage.setItem(TRACK_STORAGE_KEY, JSON.stringify(liveTrackPts)); } catch {}
+  }
+  function scheduleLiveTrackSave() {
+    if (trackSaveTimer) return;
+    trackSaveTimer = setTimeout(flushLiveTrackStorage, 1200);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushLiveTrackStorage(); });
+  window.addEventListener("pagehide", flushLiveTrackStorage);
+
   function recordLiveTrackPoint(lat, lon) {
     if (!isFinite(lat) || !isFinite(lon)) return;
     const prev = liveTrackPts[liveTrackPts.length - 1];
     if (prev) {
       const d = map.distance(prev, [lat, lon]);
-      if (d < 20 || d > 50000) return; // >=20m filter keeps 6h XC smooth; >5km ignores GPS teleports
+      if (d < 20 || d > 50000) return; // >=20m filter keeps 6h XC smooth; >50km ignores GPS teleports
     }
     const pt = [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5];
     liveTrackPts.push(pt);
     if (liveTrackPts.length > 8000) liveTrackPts.shift();
     liveTrackCasing.addLatLng(pt);
     liveTrackLine.addLatLng(pt);
-    try { localStorage.setItem(TRACK_STORAGE_KEY, JSON.stringify(liveTrackPts)); } catch {}
+    scheduleLiveTrackSave();
   }
 
   const btnTrackToggle = document.getElementById("btnTrackToggle");
@@ -2505,12 +2527,14 @@
       map.setView([46.6863, 7.8632], INFLIGHT_ZOOM, { animate: false });
     }
     if (typeof startCompass === "function") { try { startCompass(); } catch (_) {} }
-    if (typeof window.__setRotMode === "function") window.__setRotMode("course");
+    if (typeof window.__setRotMode === "function") window.__setRotMode("course", true);
     syncRecenterButton();
     showToast("🎯 In-Flight: Zentriert, Zoom 15 & KURS ↑");
   }
   window.__snapToInFlight = snapToInFlight;
-  recenterBtn.onclick = snapToInFlight;
+  L.DomEvent.disableClickPropagation(recenterBtn);
+  L.DomEvent.disableScrollPropagation(recenterBtn);
+  recenterBtn.onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } snapToInFlight(); };
 
   // ===== SCREEN WAKE LOCK =====
   let wakeLock = null;
@@ -2675,16 +2699,22 @@
   bindLayerToggle("togAirspace", airspaceGroup, "Lufträume", () => { lsrGroup.addTo(map); heliGroup.addTo(map); updateAirspaceLabels(); }, () => { map.removeLayer(lsrGroup); map.removeLayer(heliGroup); });
   bindLayerToggle("togTakeoffs", takeoffGroup, "Startplätze");
 
-  document.querySelectorAll("#baseMapGrid [data-base]").forEach((btn) => {
-    btn.onclick = () => {
-      const key = btn.getAttribute("data-base");
-      if (key === currentBase) return;
+  function setBaseMap(key) {
+    if (!baseLayers[key]) return;
+    if (key !== currentBase) {
       map.removeLayer(baseLayers[currentBase]);
       baseLayers[key].addTo(map);
       baseLayers[key].bringToBack();
       currentBase = key;
-      document.querySelectorAll("#baseMapGrid [data-base]").forEach((b) => b.classList.toggle("active", b === btn));
-    };
+    }
+    document.querySelectorAll("#baseMapGrid [data-base]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-base") === key));
+    const qm = document.getElementById("btnQuickMap");
+    if (qm) qm.textContent = key === "segel" ? "🗺️ BAZL" : "🛰️ Sat";
+  }
+  window.__setBaseMap = setBaseMap;
+  window.__getBaseMap = () => currentBase;
+  document.querySelectorAll("#baseMapGrid [data-base]").forEach((btn) => {
+    btn.onclick = () => setBaseMap(btn.getAttribute("data-base"));
   });
 
   const kk7Slider = document.getElementById("kk7Opacity");
@@ -2737,20 +2767,7 @@
     }
   };
 
-  document.getElementById("btnAllMilOff").onclick = () => {
-    manualMilOverride = true;
-    for (const a of AIRSPACES) if (a.toggleable) manualStatus[a.id] = false;
-    for (const a of AIRSPACES) if (a.toggleable) asState.activeMap[a.id] = false;
-    saveAirspaceState();
-    showToast("Alle HX-Zonen auf INAKTIV");
-  };
-  document.getElementById("btnAllMilOn").onclick = () => {
-    manualMilOverride = true;
-    for (const a of AIRSPACES) if (a.toggleable) manualStatus[a.id] = true;
-    for (const a of AIRSPACES) if (a.toggleable) asState.activeMap[a.id] = true;
-    saveAirspaceState();
-    showToast("Alle HX-Zonen auf AKTIV");
-  };
+  // v3.2.0: Airspace status is 100% automatic (Zurich time + DABS); no manual HX override handlers.
   document.getElementById("btnImportDabs").onclick = () => {
     applyDabsImport(document.getElementById("dabsInput").value);
   };
@@ -2895,7 +2912,7 @@
       const milN = Array.isArray(dabsData.activeMilIds) ? dabsData.activeMilIds.length : 0;
       let txt = "DABS Stand: " + fmtDabsStand(dabsData) + " · " + lsrRenderedCount + " aktive LSR" + (lsrRenderedCount === 1 ? "" : "s");
       if (dabsData.milStatusKnown) txt += " · " + milN + " aktive MIL-Zone" + (milN === 1 ? "" : "n");
-      else txt += " · MIL-Status manuell setzen";
+      else txt += " · MIL-Zeiten automatisch";
       if (dabsData.dabsVersion) txt += " · V" + dabsData.dabsVersion;
       el.textContent = txt;
       el.style.borderColor = lsrRenderedCount ? "rgba(255,42,42,0.7)" : "rgba(16,185,129,0.5)";
@@ -3034,18 +3051,14 @@
     };
   })();
 
-  // ===== v2.4.3 SMART BOTTOM HUD: NEAREST LIVE WIND + 1-TAP SAT/BAZL TOGGLE =====
+  // ===== v3.2.0 SMART BOTTOM HUD: NEAREST LIVE WIND + 1-TAP SAT/BAZL TOGGLE =====
   (function initSmartHudV243() {
     const btnQuickMap = document.getElementById("btnQuickMap");
-    let showingBazl = false;
     if (btnQuickMap) {
       btnQuickMap.addEventListener("click", () => {
-        showingBazl = !showingBazl;
-        const target = showingBazl ? "segelflug" : "satellite";
-        const radioBtn = document.querySelector(`[data-basemap="${target}"]`);
-        if (radioBtn) radioBtn.click();
-        else if (typeof setBaseMap === "function") setBaseMap(target);
-        btnQuickMap.textContent = showingBazl ? "🗺️ BAZL" : "🛰️ Sat";
+        const nextKey = currentBase === "segel" ? "sat" : "segel";
+        setBaseMap(nextKey);
+        showToast(nextKey === "segel" ? "🗺️ BAZL Segelflugkarte" : "🛰️ Swisstopo Satellit");
       });
     }
     function degToCard(d) {
@@ -3065,7 +3078,7 @@
         let best = null, bestD = 1e9;
         for (const st of list) {
           const lat = st.lat ?? st.latitude, lon = st.lon ?? st.lng ?? st.longitude;
-          const spd = st.speed ?? st.windSpeed ?? st.kmh ?? st.ff;
+          const spd = st.wind ?? st.speed ?? st.windSpeed ?? st.kmh ?? st.ff;
           if (lat == null || lon == null || spd == null || isNaN(spd)) continue;
           const d = Math.hypot(lat - c.lat, (lon - c.lng) * 0.69);
           if (d < bestD) { bestD = d; best = { name: st.name || st.station || st.id || "Wind", spd: Math.round(spd), dir: st.dir ?? st.windDir ?? st.dd }; }
@@ -3198,16 +3211,26 @@
       prevFed = null;
       if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
     };
-    window.__setRotMode = function(m) {
+    if (btnRot) {
+      L.DomEvent.disableClickPropagation(btnRot);
+      L.DomEvent.disableScrollPropagation(btnRot);
+    }
+    window.__setRotMode = function(m, immediate) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       rafScheduledAt = 0;
       rotMode = m;
       prevFed = null;
       if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
       syncTouchRotate();
-      if (m === "north") setTargetBearing(0);
-      else if (m === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
-        setTargetBearing(360 - lastHeading);
+      if (m === "north") {
+        targetBearing = 0;
+        if (immediate) applyBearing(0);
+        else setTargetBearing(0);
+      } else if (m === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
+        const wantB = normDeg(360 - lastHeading);
+        targetBearing = wantB;
+        if (immediate) applyBearing(wantB);
+        else setTargetBearing(wantB);
       }
       if (typeof lastHeading === "number" && isFinite(lastHeading)) window.__syncGliderTransform(lastHeading);
       updateRotUI();
