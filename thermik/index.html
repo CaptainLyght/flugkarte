@@ -214,14 +214,14 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 
     <div data-pane="wind" class="hidden">
       <div class="card">
-        <h2>AGL- & Höhenwind-Matrix <small>km/h</small></h2>
+        <h2>AGL- &amp; Höhenwind-Matrix <small>km/h</small></h2>
         <div class="tablewrap"><table id="windMatrix"></table></div>
-        <div class="hint">↔ seitlich wischen · Pfeil zeigt, wohin der Wind weht · 🟢 <15 · 🟡 15–25 · 🟠 25–35 · 🔴 ≥35 km/h</div>
+        <div class="hint">↔ seitlich wischen · Pfeil zeigt, wohin der Wind weht · 🟢 &lt;15 · 🟡 15–25 · 🟠 25–35 · 🔴 ≥35 km/h</div>
       </div>
       <div class="card">
         <h2>Temperatur-Gradient <small id="zeroDegInfo"></small></h2>
         <div class="tablewrap"><table id="gradMatrix"></table></div>
-        <div class="hint">°C pro 100 m · 🟢 ≥0.75 labil · 🔵 <0.45 stabil</div>
+        <div class="hint">°C pro 100 m · 🟢 ≥0.75 labil · 🔵 &lt;0.45 stabil</div>
       </div>
     </div>
 
@@ -249,7 +249,7 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 var $ = function(id){ return document.getElementById(id); };
 function num(v){ var n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; }
 function fmt(n, d){ d = (d === undefined) ? 1 : d; return Number(n).toLocaleString("de-CH", {minimumFractionDigits:d, maximumFractionDigits:d}); }
-function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&","<":"<",">":">",'"':""","'":"&#39;"}[c]; }); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':""","'":"&#39;"}[c]; }); }
 var toastT = null;
 function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 2200); }
 function prepCanvas(cv){
