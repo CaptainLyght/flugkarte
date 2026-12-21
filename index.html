@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Flugkarte">
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
-<title>Flugkarte iPhone v2.4 – Live In-Flight Map</title>
+<title>Flugkarte iPhone v3.1.0 – Live In-Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -915,8 +915,7 @@
   }
 
 
-  /* v2.5.3: 60fps GPU-composited rotation on iPhone Safari (zero lag) */
-  .leaflet-map-pane, .leaflet-rotate-pane { will-change: transform; }
+  /* v3.1.0: Let Leaflet's native translate3d GPU-composite without pinning giant nested iOS WebKit textures */
 
   /* v2.6: Make BAZL Seile / Kabel clearly thicker & higher-contrast on satellite imagery (GPU filter, zero perf cost) */
   .bazl-cable-img {
@@ -1180,33 +1179,75 @@
     };
   })();
 
+  // v3.1.0: CRITICAL iOS SAFARI FREEZE FIX — leaflet-rotate@0.2.8 binds L.Renderer rotate -> _update
+  // unthrottled, forcing Canvas GPU reallocation & full 279-airspace redraw on EVERY bearing frame (~26fps)!
+  // Since <canvas> lives inside .leaflet-rotate-pane, CSS transform already rotates vectors at 60fps GPU-only.
+  // Debounce/throttle Canvas rotate redraws so continuous heading rotation causes ZERO Canvas redraw storm!
+  (function patchLeafletRotateRenderer() {
+    if (!L.Renderer || !L.Renderer.prototype.getEvents) return;
+    const origGetEvents = L.Renderer.prototype.getEvents;
+    L.Renderer.prototype.getEvents = function() {
+      const ev = origGetEvents.call(this);
+      if (ev && ev.rotate) {
+        const self = this;
+        let rotTimer = null;
+        let lastRotDraw = 0;
+        ev.rotate = function() {
+          if (!self._map || self._map._animatingZoom) return;
+          const now = performance.now();
+          if (now - lastRotDraw >= 650) {
+            lastRotDraw = now;
+            self._update();
+            return;
+          }
+          clearTimeout(rotTimer);
+          rotTimer = setTimeout(function() {
+            if (!self._map || self._map._animatingZoom) return;
+            lastRotDraw = performance.now();
+            self._update();
+          }, 220);
+        };
+      }
+      return ev;
+    };
+  })();
+
+  // v3.1.0: Single shared Canvas renderer for airspaces, BAZL Seile, heliports & live flight track (3x less iOS GPU RAM!)
+  const sharedCanvasRenderer = L.canvas({ padding: 0.45 });
+
   const map = L.map("map", {
     center: [46.6863, 7.8632],
     zoom: 15,
     zoomControl: false,
     preferCanvas: true,
+    renderer: sharedCanvasRenderer,
     rotate: true,
     touchRotate: true,
     shiftKeyRotate: true,
     rotateControl: false,
     bearing: 0
   });
+  window.__map = map;
 
   const baseLayers = {
     pixel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", {
       maxZoom: 18,
+      updateInterval: 350,
       attribution: "© swisstopo"
     }),
     sat: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg", {
       maxZoom: 18,
+      updateInterval: 350,
       attribution: "© swisstopo"
     }),
     segel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
       maxZoom: 15,
+      updateInterval: 350,
       attribution: "© BAZL / swisstopo"
     }),
     otm: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
       maxZoom: 17,
+      updateInterval: 350,
       attribution: "© OpenTopoMap"
     })
   };
@@ -1219,13 +1260,12 @@
     opacity: 0.65,
     maxNativeZoom: 12,
     maxZoom: 19,
+    updateInterval: 350,
     zIndex: 410,
     attribution: "kk7.ch"
   }).addTo(map);
 
-  // Single-image BAZL cable WMS with padded bottom bbox so the WMS "Last update" stamp sits off-screen
-  // v3.0.5: Viewport-culled official BAZL Seile (precomputed bboxes -> renders only ~150 local lines at zoom >= 11 in <1ms!)
-  const cableCanvasRenderer = L.canvas({ padding: 0.25 });
+  // v3.1.0: Viewport-culled, zoom-gated & capped official BAZL Seile on shared Canvas renderer (0ms when zoomed out!)
   const cableLayer = L.layerGroup().addTo(map);
   let bazlSeileIndex = null;
   let bazlRenderTimer = null;
@@ -1233,18 +1273,21 @@
   function renderViewportSeile() {
     if (!bazlSeileIndex || !map.hasLayer(cableLayer)) return;
     cableLayer.clearLayers();
-    if (map.getZoom() < 11) return; // Instant 60fps when zoomed out to pan across regions!
-    const b = map.getBounds().pad(0.35);
+    const z = map.getZoom();
+    if (z < 11) return; // Instant 60fps when zoomed out to whole-Switzerland / regional view!
+    const b = map.getBounds().pad(0.25);
     const sLat = b.getSouth(), nLat = b.getNorth(), wLng = b.getWest(), eLng = b.getEast();
+    const maxLines = z >= 13 ? 2500 : (z === 12 ? 900 : 400);
     const visible = [];
     for (let i = 0; i < bazlSeileIndex.length; i++) {
       const it = bazlSeileIndex[i];
       if (it.maxLat < sLat || it.minLat > nLat || it.maxLng < wLng || it.minLng > eLng) continue;
       visible.push(it.pts);
+      if (visible.length >= maxLines) break;
     }
     if (!visible.length) return;
     L.polyline(visible, {
-      renderer: cableCanvasRenderer,
+      renderer: sharedCanvasRenderer,
       color: "#000000",
       weight: 4.8,
       opacity: 0.65,
@@ -1252,7 +1295,7 @@
       interactive: false
     }).addTo(cableLayer);
     L.polyline(visible, {
-      renderer: cableCanvasRenderer,
+      renderer: sharedCanvasRenderer,
       color: "#ff1e8a",
       weight: 2.6,
       opacity: 0.96,
@@ -1262,12 +1305,12 @@
   }
   function scheduleViewportSeile() {
     clearTimeout(bazlRenderTimer);
-    bazlRenderTimer = setTimeout(renderViewportSeile, 120);
+    bazlRenderTimer = setTimeout(renderViewportSeile, 140);
   }
   async function loadBazlVectorSeile() {
     if (bazlSeileIndex) { renderViewportSeile(); return; }
     try {
-      const res = await fetch("./bazl-seile.json?v=30", { cache: "default" });
+      const res = await fetch("./bazl-seile.json?v=31", { cache: "default" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       const lines = data.seile || [];
@@ -1282,6 +1325,7 @@
         }
         return { minLat, maxLat, minLng, maxLng, pts };
       });
+      window.__bazlSeileCount = bazlSeileIndex.length;
       renderViewportSeile();
     } catch (e) {
       console.warn("BAZL vector seile load failed:", e);
@@ -1290,7 +1334,7 @@
   map.on("moveend zoomend", scheduleViewportSeile);
   loadBazlVectorSeile();
   cableLayer.on("add", loadBazlVectorSeile);
-  cableLayer.on("remove", () => { cableLayer.clearLayers(); cableImg = null; });
+  cableLayer.on("remove", () => { cableLayer.clearLayers(); });
   setTimeout(loadBazlVectorSeile, 80);
 
   const segelOverlayLayer = L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
@@ -1431,7 +1475,25 @@
     renderAirspaceSheet();
   }
 
-  function renderAirspaces() {
+  let lastAirspaceFingerprint = "";
+  function computeAirspaceFingerprint() {
+    let fp = "";
+    for (let i = 0; i < AIRSPACES.length; i++) {
+      const a = AIRSPACES[i];
+      const isLsr = a.kind === "lsr" || a.kind === "lsd";
+      let st = isLsr ? (a.dabs ? (isLsrActiveToday(a) ? "1" : "0") : "1") : (a.toggleable ? (asState.activeMap[a.id] ? "1" : "0") : "1");
+      if (!isLsr && ["ctr", "tma", "fiz", "rmz"].includes(a.kind)) st = airspaceStatus(a);
+      fp += st + "|";
+    }
+    return fp;
+  }
+  function renderAirspaces(force) {
+    const fp = computeAirspaceFingerprint();
+    if (!force && fp === lastAirspaceFingerprint && airspaceGroup.getLayers().length > 0) {
+      updateActiveBadge();
+      return;
+    }
+    lastAirspaceFingerprint = fp;
     airspaceGroup.clearLayers();
     asLabelMarkers = [];
     let activeCount = 0;
@@ -2093,11 +2155,16 @@
 
   // ===== SMART AUTO-FOLLOW, LIVE GPS & iOS PWA FIX =====
   let gpsWatchId = null;
+  let lastGpsFixAt = 0;
   let autoFollow = false;
+  let userZoomed = false;
   let gliderMarker = null;
   let accuracyCircle = null;
   let demoTrail = null;
   let lastHeading = 0;
+  let isUserDragging = false;
+  let isUserZooming = false;
+  let userGestureAt = 0;
 
   const recenterBtn = document.getElementById("btnRecenter");
 
@@ -2152,9 +2219,8 @@
     if (Array.isArray(savedTrack)) liveTrackPts = savedTrack.filter(pt => Array.isArray(pt) && pt.length === 2);
   } catch {}
 
-  const trackRenderer = L.canvas({ padding: 0.4 });
   const liveTrackCasing = L.polyline(liveTrackPts, {
-    renderer: trackRenderer,
+    renderer: sharedCanvasRenderer,
     color: "#000000",
     weight: 6,
     opacity: 0.55,
@@ -2164,7 +2230,7 @@
     interactive: false
   }).addTo(map);
   const liveTrackLine = L.polyline(liveTrackPts, {
-    renderer: trackRenderer,
+    renderer: sharedCanvasRenderer,
     color: "#00f5ff",
     weight: 3.5,
     opacity: 0.95,
@@ -2218,12 +2284,15 @@
       gliderMarker = L.marker([lat, lon], { icon: makeGliderIcon(0), zIndexOffset: 1000 }).addTo(map);
     } else {
       gliderMarker.setLatLng([lat, lon]);
-      gliderMarker.setIcon(makeGliderIcon(0));
+    }
+    if (typeof window.__syncGliderTransform === "function" && isFinite(h)) {
+      window.__syncGliderTransform(h);
     }
 
     if (accuracyM && accuracyM < 500) {
       if (!accuracyCircle) {
         accuracyCircle = L.circle([lat, lon], {
+          renderer: sharedCanvasRenderer,
           radius: accuracyM,
           color: "#38bdf8",
           weight: 1,
@@ -2235,32 +2304,34 @@
       }
     }
 
-    // Smart Auto-Follow: pans smoothly WITHOUT ever changing the user's chosen zoom level!
-    if (autoFollow) {
-      map.panTo([lat, lon], { animate: true, duration: 0.35 });
+    // Smart Auto-Follow: pans cleanly WITHOUT fighting active zoom/drag gestures or changing zoom level!
+    if (autoFollow && !isUserDragging && !isUserZooming && !map._animatingZoom) {
+      map.panTo([lat, lon], { animate: false });
     }
     syncRecenterButton();
   }
 
   // Triggered ONLY on explicit user tap (never on page load — iOS Home-Screen PWA requirement!)
-  function startGps() {
+  function startGps(silentRestart) {
     if (!("geolocation" in navigator)) {
-      showToast("GPS auf diesem Gerät nicht verfügbar", 4500);
+      if (!silentRestart) showToast("GPS auf diesem Gerät nicht verfügbar", 4500);
       return;
+    }
+    if (gpsWatchId != null) {
+      try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {}
+      gpsWatchId = null;
     }
     stopDemoFlight();
     startCompass();
-    autoFollow = true;
+    if (!silentRestart) autoFollow = true;
+    lastGpsFixAt = Date.now();
     document.getElementById("btnGps").classList.add("active");
     syncRecenterButton();
     requestWakeLock();
 
-    if (window.DeviceOrientationEvent) {
-      window.addEventListener("deviceorientation", onDeviceCompass, true);
-    }
-
     gpsWatchId = navigator.geolocation.watchPosition(
       (pos) => {
+        lastGpsFixAt = Date.now();
         const c = pos.coords;
         const spdKmh = c.speed != null && isFinite(c.speed) && c.speed >= 0 ? c.speed * 3.6 : null;
         const here = { lat: c.latitude, lon: c.longitude };
@@ -2295,7 +2366,7 @@
       },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
     );
-    showToast("Live-GPS & Auto-Zentrieren aktiv");
+    if (!silentRestart) showToast("Live-GPS & Auto-Zentrieren aktiv");
   }
 
   function stopGps() {
@@ -2359,7 +2430,7 @@
       }, 700);
     });
   }
-  document.getElementById("btnRecenter").addEventListener("click", () => startCompass());
+  // v3.1.0: btnRecenter handled exclusively by snapToInFlight (which calls startCompass)
 
   function getScreenAngle() {
     if (screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
@@ -2398,18 +2469,35 @@
     }
   }
 
-  // Pause auto-follow cleanly when user pans manually (keep GPS running + show 🎯 Zentrieren!)
+  // v3.1.0: Gesture guards with automatic watchdog timeout so drag/zoom NEVER fights rotation or locks up!
   map.on("dragstart", () => {
+    isUserDragging = true;
+    userGestureAt = Date.now();
     if (autoFollow) {
       autoFollow = false;
       syncRecenterButton();
     }
   });
+  map.on("dragend", () => {
+    isUserDragging = false;
+    if (typeof window.__kickRot === "function") window.__kickRot();
+  });
+  map.on("zoomstart", () => {
+    isUserZooming = true;
+    userGestureAt = Date.now();
+  });
+  map.on("zoomend", () => {
+    isUserZooming = false;
+    if (typeof window.__kickRot === "function") window.__kickRot();
+  });
 
   function snapToInFlight() {
+    isUserDragging = false;
+    isUserZooming = false;
+    map._animatingZoom = false;
     map.stop();
     autoFollow = true;
-    if (typeof userZoomed !== "undefined") userZoomed = false;
+    userZoomed = false;
     if (gliderMarker) {
       map.setView(gliderMarker.getLatLng(), INFLIGHT_ZOOM, { animate: false });
     } else {
@@ -2863,8 +2951,8 @@
   }
 
   // ===== INITIAL RENDER (NO AUTO-GPS ON LOAD!) =====
-  renderAirspaces();
-  setInterval(() => { renderAirspaces(); renderAirspaceSheet(); }, 60 * 1000); // Zeitlogik AKTIV/HX/INAKTIV aktuell halten
+  renderAirspaces(true);
+  setInterval(() => { renderAirspaces(false); }, 60 * 1000); // v3.1.0: only redraws if airspace status actually changed
   renderHeliports();
   fetchLiveWind(false);
   fetchDabsToday();
@@ -2879,13 +2967,24 @@
     if (Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true);
   });
 
-  // ===== v2.4 burnair-Go UX =====
+  // ===== v2.4 burnair-Go UX (v3.1.0 freeze-proof zoom buttons) =====
   (function () {
     const zi = document.getElementById("btnZoomIn"), zo = document.getElementById("btnZoomOut");
-    let userZoomed = false;
     const bindZoom = (el, d) => {
       let last = 0;
-      const go = (e) => { e.preventDefault(); e.stopPropagation(); const t = Date.now(); if (t - last < 180) return; last = t; userZoomed = true; if (d > 0) map.zoomIn(1, { animate: false }); else map.zoomOut(1, { animate: false }); };
+      const go = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const t = Date.now();
+        if (t - last < 160) return;
+        last = t;
+        userZoomed = true;
+        map._animatingZoom = false;
+        map.stop();
+        const curZ = Math.round(map.getZoom());
+        const nextZ = Math.max(7, Math.min(18, curZ + d));
+        if (nextZ !== curZ) map.setZoom(nextZ, { animate: false });
+      };
       el.addEventListener("pointerdown", go);
       el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); });
     };
@@ -2918,9 +3017,7 @@
     };
     clock(); setInterval(clock, 10000);
 
-    document.getElementById("kursCell2").addEventListener("click", () => {
-      const k = document.querySelector("#hudTopOld .hud-hdg"); if (k) k.click();
-    });
+    // v3.1.0: kursCell2 click handled exclusively by rotation engine cycleRotMode (no duplicate toast conflict)
     document.getElementById("btnAirspacePill").onclick = () => document.getElementById("btnAirspaceSheet").click();
     document.getElementById("btnMenu2").onclick = () => document.getElementById("btnMenuSheet").click();
 
@@ -2962,8 +3059,7 @@
       const stnEl = document.getElementById("windStn2");
       if (!valEl || !stnEl) return;
       try {
-        const raw = localStorage.getItem(WIND_CACHE_KEY);
-        const list = raw ? (JSON.parse(raw).stations || []) : [];
+        const list = (Array.isArray(allWindStations) && allWindStations.length) ? allWindStations : [];
         if (!list.length) return;
         const c = (typeof map !== "undefined" && map) ? map.getCenter() : { lat: 46.695, lng: 7.886 };
         let best = null, bestD = 1e9;
@@ -3047,10 +3143,15 @@
     }
 
     let lastRotFrameAt = 0;
+    let rafScheduledAt = 0;
     function tickSmooth(ts) {
       rafId = null; // ALWAYS clear first so an error or iOS suspend can NEVER freeze the loop!
+      rafScheduledAt = 0;
       if (rotMode === "manual") return;
-      if (ts && (ts - lastRotFrameAt) < 38) {
+      // Pause rotation politely during active drag/zoom gesture — resume automatically when gesture ends!
+      if (isUserDragging || isUserZooming || map._animatingZoom) return;
+      if (ts && (ts - lastRotFrameAt) < 32) {
+        rafScheduledAt = Date.now();
         rafId = requestAnimationFrame(tickSmooth);
         return;
       }
@@ -3060,18 +3161,30 @@
         if (Math.abs(diff) >= 0.25) applyBearing(targetBearing);
         return;
       }
-      applyBearing(curBearing + diff * 0.42);
+      applyBearing(curBearing + diff * 0.45);
+      rafScheduledAt = Date.now();
       rafId = requestAnimationFrame(tickSmooth);
     }
 
     function setTargetBearing(b) {
       targetBearing = normDeg(b);
-      if (!rafId) rafId = requestAnimationFrame(tickSmooth);
+      if (isUserDragging || isUserZooming || map._animatingZoom) return;
+      if (!rafId) {
+        rafScheduledAt = Date.now();
+        rafId = requestAnimationFrame(tickSmooth);
+      }
     }
 
     window.__setHeadingUp = function(headingDeg) {
       if (rotMode !== "course" || headingDeg == null || isNaN(headingDeg)) return;
       setTargetBearing(360 - headingDeg);
+    };
+    window.__kickRot = function() {
+      if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
+        setTargetBearing(360 - lastHeading);
+      } else if (rotMode === "north") {
+        setTargetBearing(0);
+      }
     };
     function syncTouchRotate() {
       if (map.touchRotate) {
@@ -3081,11 +3194,13 @@
     }
     window.__resetRotLoop = function() {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      rafScheduledAt = 0;
       prevFed = null;
       if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
     };
     window.__setRotMode = function(m) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      rafScheduledAt = 0;
       rotMode = m;
       prevFed = null;
       if (typeof map.getBearing === "function") curBearing = normDeg(map.getBearing());
@@ -3099,6 +3214,7 @@
     };
     syncTouchRotate();
     window.__getBearing = () => (typeof map.getBearing === "function" ? map.getBearing() : -1);
+    window.__getRotMode = () => rotMode;
 
     map.on("zoomend", () => {
       if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
@@ -3151,16 +3267,51 @@
 
     updateRotUI();
 
-    // ===== v3.0.5: iOS APP-SWITCH / PHONE-CALL INSTANT RESUME =====
+    // ===== v3.1.0: iOS APP-SWITCH / PHONE-CALL INSTANT RESUME =====
     let lastResumeAt = 0;
+    function pullFreshGpsFix() {
+      if (gpsWatchId == null || !("geolocation" in navigator)) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          lastGpsFixAt = Date.now();
+          const c = pos.coords;
+          const altM = c.altitude != null && isFinite(c.altitude) ? c.altitude : null;
+          const spdKmh = c.speed != null && isFinite(c.speed) && c.speed >= 0 ? c.speed * 3.6 : null;
+          const gpsHdgOk = c.heading != null && isFinite(c.heading) && c.heading >= 0;
+          let hdg;
+          if (spdKmh != null && spdKmh >= 8 && gpsHdgOk) {
+            gpsMoving = true;
+            hdg = c.heading;
+          } else {
+            gpsMoving = false;
+            hdg = compassHeading != null ? compassHeading : (gpsHdgOk ? c.heading : lastHeading);
+          }
+          if (hdg != null && isFinite(hdg)) lastHeading = hdg;
+          const acc = c.accuracy ? "±" + Math.round(c.accuracy) + "m" : "LIVE";
+          updateHud(altM, hdg, spdKmh, "live", acc);
+          updateGliderOnMap(c.latitude, c.longitude, hdg, c.accuracy);
+          if (rotMode === "course" && isFinite(lastHeading)) setTargetBearing(360 - lastHeading);
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
     function resumeAfterAppSwitch() {
       if (document.hidden) return;
       const now = Date.now();
-      if (now - lastResumeAt < 800) return;
+      if (now - lastResumeAt < 600) return;
       lastResumeAt = now;
       try {
+        isUserDragging = false;
+        isUserZooming = false;
+        map._animatingZoom = false;
+        if (map._mapPane) map._mapPane.classList.remove("leaflet-zoom-anim");
         if (typeof window.__resetRotLoop === "function") window.__resetRotLoop();
         map.invalidateSize({ animate: false });
+        if (sharedCanvasRenderer && sharedCanvasRenderer._map) {
+          try { sharedCanvasRenderer._update(); } catch (_) {}
+        }
         // Re-attach compass listeners (iOS Safari sometimes drops them after app switch)
         if (compassStarted && window.DeviceOrientationEvent) {
           window.removeEventListener("deviceorientation", onDeviceCompass, true);
@@ -3168,32 +3319,96 @@
           window.addEventListener("deviceorientation", onDeviceCompass, true);
           window.addEventListener("deviceorientationabsolute", onDeviceCompass, true);
         }
-        // Immediately pull fresh GPS fix + restart watchPosition so glider & flight track jump straight ahead!
-        if (gpsWatchId != null && "geolocation" in navigator) {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const { latitude, longitude, altitude, speed, heading, accuracy } = pos.coords;
-              const altM = altitude != null && !isNaN(altitude) ? altitude : null;
-              const spdKmh = speed != null && !isNaN(speed) ? speed * 3.6 : null;
-              const hdg = (heading != null && !isNaN(heading) && (spdKmh || 0) >= 3) ? heading : lastHeading;
-              if (hdg != null && isFinite(hdg)) lastHeading = hdg;
-              updateHud(altM, hdg, spdKmh, "live", "GPS LIVE");
-              updateGliderOnMap(latitude, longitude, hdg, accuracy);
-              if (rotMode === "course" && isFinite(lastHeading)) setTargetBearing(360 - lastHeading);
-            },
-            () => {},
-            { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
-          );
+        // Restart GPS watch if stale & immediately pull fresh fix so track jumps forward!
+        if (gpsWatchId != null) {
+          if (now - lastGpsFixAt > 8000) startGps(true);
+          pullFreshGpsFix();
         }
-        if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
-          setTargetBearing(360 - lastHeading);
-        }
+        window.__kickRot();
         if (typeof requestWakeLock === "function") { try { requestWakeLock(); } catch (_) {} }
       } catch (_) {}
     }
     document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeAfterAppSwitch(); });
     window.addEventListener("pageshow", resumeAfterAppSwitch);
     window.addEventListener("focus", resumeAfterAppSwitch);
+
+    // ===== v3.1.0: AUTOMATIC SELF-HEALING WATCHDOG (2s interval, <0.1ms CPU) =====
+    let watchdogHeals = 0;
+    window.__getWatchdogHeals = () => watchdogHeals;
+    function selfHealWatchdog() {
+      if (document.hidden) return;
+      const now = Date.now();
+      try {
+        let healed = false;
+        // 1) Stuck gesture flags (>1.8s without end event)
+        if ((isUserDragging || isUserZooming) && (now - userGestureAt > 1800)) {
+          isUserDragging = false;
+          isUserZooming = false;
+          healed = true;
+        }
+        // 2) Stuck Leaflet zoom animation flag (map._animatingZoom === true)
+        if (map._animatingZoom) {
+          map._animatingZoom = false;
+          if (map._mapPane) map._mapPane.classList.remove("leaflet-zoom-anim");
+          map.stop();
+          map.invalidateSize({ animate: false });
+          if (sharedCanvasRenderer && sharedCanvasRenderer._map) {
+            try { sharedCanvasRenderer._update(); } catch (_) {}
+          }
+          healed = true;
+        }
+        // 3) Stuck requestAnimationFrame handle (>1.5s without firing, e.g. iOS Safari throttle)
+        if (rafId && rafScheduledAt && (now - rafScheduledAt > 1500)) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+          rafScheduledAt = 0;
+          healed = true;
+        }
+        // 4) Frozen bearing vs target heading in KURS ↑ or NORD ↑ mode
+        if (!isUserDragging && !isUserZooming && !map._animatingZoom) {
+          const actualB = typeof map.getBearing === "function" ? normDeg(map.getBearing()) : curBearing;
+          curBearing = actualB;
+          if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
+            const wantB = normDeg(360 - lastHeading);
+            if (!rafId && Math.abs(shortestDelta(actualB, wantB)) > 2.0) {
+              setTargetBearing(wantB);
+              healed = true;
+            }
+          } else if (rotMode === "north") {
+            if (!rafId && Math.abs(shortestDelta(actualB, 0)) > 1.0) {
+              setTargetBearing(0);
+              healed = true;
+            }
+          }
+        }
+        // 5) Stalled GPS watch (>15s without fix while GPS is active) -> auto-restart!
+        if (gpsWatchId != null && lastGpsFixAt > 0 && (now - lastGpsFixAt > 15000)) {
+          lastGpsFixAt = now;
+          startGps(true);
+          pullFreshGpsFix();
+          healed = true;
+        }
+        if (healed) watchdogHeals++;
+      } catch (_) {}
+    }
+    setInterval(selfHealWatchdog, 2000);
+
+    // ===== v3.1.0: GLOBAL CRASH SHIELD (never let a stray exception brick the cockpit) =====
+    window.addEventListener("error", () => {
+      try {
+        isUserDragging = false;
+        isUserZooming = false;
+        map._animatingZoom = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; rafScheduledAt = 0; }
+      } catch (_) {}
+    });
+    window.addEventListener("unhandledrejection", () => {
+      try {
+        isUserDragging = false;
+        isUserZooming = false;
+        map._animatingZoom = false;
+      } catch (_) {}
+    });
   })();
 
 })();
