@@ -895,6 +895,12 @@
 
   /* v2.5.3: 60fps GPU-composited rotation on iPhone Safari (zero lag) */
   .leaflet-map-pane, .leaflet-rotate-pane { will-change: transform; }
+
+  /* v2.6: Make BAZL Seile / Kabel clearly thicker & higher-contrast on satellite imagery (GPU filter, zero perf cost) */
+  .bazl-cable-img {
+    filter: drop-shadow(0 0 1px rgba(0,0,0,0.95)) drop-shadow(0 0 0.9px rgba(37,99,235,0.95)) contrast(1.35) saturate(1.55);
+  }
+
 </style>
 </head>
 <body>
@@ -1175,21 +1181,26 @@
     if (!map.hasLayer(cableLayer)) return;
     const sz = map.getSize();
     if (!sz || sz.x < 10 || sz.y < 10) return;
-    const padPx = 220;
-    const nwPt = map.containerPointToLayerPoint([0, -padPx]);
-    const sePt = map.containerPointToLayerPoint([sz.x, sz.y + padPx]);
-    const nw = map.layerPointToLatLng(nwPt);
-    const se = map.layerPointToLatLng(sePt);
-    const pNW = L.CRS.EPSG3857.project(nw);
-    const pSE = L.CRS.EPSG3857.project(se);
-    const w = Math.min(1600, Math.round(sz.x * Math.min(window.devicePixelRatio || 1, 2)));
-    const h = Math.min(2000, Math.round((sz.y + padPx * 2) * Math.min(window.devicePixelRatio || 1, 2)));
+    // Rotation-safe geographic bounds with 15% vertical pad so BAZL "Last update" stamp sits off-screen
+    const b = map.getBounds();
+    const latSpan = b.getNorth() - b.getSouth();
+    const lngSpan = b.getEast() - b.getWest();
+    const south = b.getSouth() - latSpan * 0.16;
+    const north = b.getNorth() + latSpan * 0.16;
+    const west = b.getWest() - lngSpan * 0.08;
+    const east = b.getEast() + lngSpan * 0.08;
+    const pSW = L.CRS.EPSG3857.project(L.latLng(south, west));
+    const pNE = L.CRS.EPSG3857.project(L.latLng(north, east));
+    // Cap bitmap at 680x960 so iPhone Safari GPU RAM never spikes or shows a white grid!
+    const aspect = Math.max(0.4, Math.min(2.4, (pNE.y - pSW.y) / Math.max(1, pNE.x - pSW.x)));
+    const w = 680;
+    const h = Math.min(1024, Math.max(400, Math.round(w * aspect)));
     const url = "https://wms.geo.admin.ch/?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1"
       + "&LAYERS=ch.bazl.luftfahrthindernis&STYLES=&FORMAT=image/png&TRANSPARENT=true"
       + "&SRS=EPSG:3857&WIDTH=" + w + "&HEIGHT=" + h
-      + "&BBOX=" + [pNW.x, pSE.y, pSE.x, pNW.y].join(",");
-    const bounds = L.latLngBounds([se.lat, nw.lng], [nw.lat, se.lng]);
-    const nextImg = L.imageOverlay(url, bounds, { opacity: 0.95, interactive: false, zIndex: 420 });
+      + "&BBOX=" + [pSW.x, pSW.y, pNE.x, pNE.y].join(",");
+    const bounds = L.latLngBounds([south, west], [north, east]);
+    const nextImg = L.imageOverlay(url, bounds, { opacity: 0.98, interactive: false, zIndex: 420, className: "bazl-cable-img" });
     nextImg.once("load", () => {
       if (cableImg && cableLayer.hasLayer(cableImg)) cableLayer.removeLayer(cableImg);
       cableImg = nextImg;
@@ -1198,7 +1209,7 @@
   }
   function scheduleCableRefresh() {
     clearTimeout(cableTimer);
-    cableTimer = setTimeout(refreshCableOverlay, 120);
+    cableTimer = setTimeout(refreshCableOverlay, 380);
   }
   map.on("moveend zoomend", scheduleCableRefresh);
   cableLayer.on("add", scheduleCableRefresh);
@@ -1377,7 +1388,7 @@
         weight: isTma ? 2.0 : (isField ? 2.2 : (isHeli ? 2.6 : 2.8)),
         opacity: isTma ? 0.85 : 1,
         fillColor: RED,
-        fillOpacity: isTma ? (isActive ? 0.06 : 0.03) : (isHeli ? 0.14 : (isField ? 0.09 : (isActive ? 0.13 : 0.07))),
+        smoothFactor: 2.0, fillOpacity: isTma ? (isActive ? 0.06 : 0.03) : (isHeli ? 0.14 : (isField ? 0.09 : (isActive ? 0.13 : 0.07))),
         dashArray: isTma ? "7, 5" : null,
         lineJoin: "round"
       };
@@ -1510,7 +1521,7 @@
         color: "#ffffff",
         weight: 1.8,
         fillColor: "#dc2626",
-        fillOpacity: 1
+        smoothFactor: 2.0, fillOpacity: 1
       });
       pin.bindPopup(
         '<div class="pop-title">' + (isRega ? "🚁 " + h.rega : (isGlp ? "🚁 Gebirgslandeplatz " : "🚁 Heliport ") + h.name) + ' (' + h.icao + ')</div>' +
@@ -1701,7 +1712,7 @@
           color: "#f97316",
           weight: 3,
           fillColor: "#f97316",
-          fillOpacity: 0.20
+          smoothFactor: 2.0, fillOpacity: 0.20
         }).bindPopup('<div class="pop-title">' + (curName || "DABS Zone") + '</div><div>Importierte OpenAir-Zone</div>')
           .addTo(customAirspaceGroup);
         imported++;
@@ -1780,6 +1791,7 @@
     const placedPts = [];
 
     for (const s of allWindStations) {
+      if (placedPts.length >= 28) break;
       if (!bounds.contains([s.lat, s.lon])) continue;
 
       if (minDistPx > 0) {
@@ -1842,7 +1854,8 @@
     }
   }
 
-  map.on("moveend zoomend", renderVisibleWindMarkers);
+  let windRenderTimer = null;
+  map.on("moveend zoomend", () => { clearTimeout(windRenderTimer); windRenderTimer = setTimeout(renderVisibleWindMarkers, 280); });
 
   let lastWindFetchAt = 0;
   function updateWindInfoUI(fetchedAtMs) {
@@ -2066,7 +2079,7 @@
           color: "#38bdf8",
           weight: 1,
           fillColor: "#38bdf8",
-          fillOpacity: 0.12
+          smoothFactor: 2.0, fillOpacity: 0.12
         }).addTo(map);
       } else {
         accuracyCircle.setLatLng([lat, lon]).setRadius(accuracyM);
@@ -2585,7 +2598,7 @@
     for (const z of list) {
       const code = lsrCodeOf(z.name) || lsrCodeOf(z.id);
       if (code && (embedded.has(code) || [...embedded].some((e) => e.startsWith(code) && /^[A-Z]$/.test(e.slice(code.length))))) { lsrRenderedCount++; continue; }
-      const style = { color: "#ff2a2a", weight: 3.5, opacity: 1, fillColor: "#ff2a2a", fillOpacity: 0.22 };
+      const style = { color: "#ff2a2a", weight: 3.5, opacity: 1, fillColor: "#ff2a2a", smoothFactor: 2.0, fillOpacity: 0.22 };
       const shape = (Array.isArray(z.polygon) && z.polygon.length >= 3)
         ? L.polygon(z.polygon.map((p) => [+p[0], +p[1]]), style)
         : L.circle([+z.circle.lat, +z.circle.lon], Object.assign({ radius: +z.circle.radiusNm * 1852 }, style));
@@ -2871,10 +2884,14 @@
       if (typeof gliderMarker === "undefined" || !gliderMarker) return;
       const el = gliderMarker.getElement();
       if (!el) return;
-      const svg = el.querySelector("svg");
-      if (!svg) return;
+      const wrap = el.querySelector(".glider-wrap") || el.querySelector("svg");
+      if (!wrap) return;
+      // leaflet-rotate counter-rotates markers so 0deg on .glider-wrap is ALWAYS screen-UP!
+      // In KURS ↑ mode: screen-UP IS your exact flight/phone direction -> 0deg!
+      // In NORD ↑ mode: map is North-up -> arrow points to heading h!
+      // In FREI ↻ mode: map is rotated by curBearing -> arrow points to h + curBearing!
       const deg = rotMode === "course" ? 0 : (rotMode === "north" ? normDeg(h) : normDeg(h + curBearing));
-      svg.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+      wrap.style.transform = `rotate(${deg.toFixed(1)}deg)`;
     };
     function applyBearing(b) {
       if (typeof map.setBearing !== "function") return;
@@ -2886,15 +2903,21 @@
       isInternalRot = false;
     }
 
-    function tickSmooth() {
+    let lastRotFrameAt = 0;
+    function tickSmooth(ts) {
       if (rotMode === "manual") { rafId = null; return; }
+      if (ts && (ts - lastRotFrameAt) < 38) {
+        rafId = requestAnimationFrame(tickSmooth);
+        return;
+      }
+      lastRotFrameAt = ts || performance.now();
       const diff = shortestDelta(curBearing, targetBearing);
-      if (Math.abs(diff) < 0.15) {
-        applyBearing(targetBearing);
+      if (Math.abs(diff) < 0.8) {
+        if (Math.abs(diff) >= 0.25) applyBearing(targetBearing);
         rafId = null;
         return;
       }
-      applyBearing(curBearing + diff * 0.48);
+      applyBearing(curBearing + diff * 0.42);
       rafId = requestAnimationFrame(tickSmooth);
     }
 
