@@ -795,7 +795,29 @@
   .hf-btn:active { background: #e2e8f0; }
   .hf-as { font-size: 15px; border-color: #dc2626; background: #fee2e2; color: #991b1b; }
   .hf-as.clear { border-color: #16a34a; background: #dcfce7; color: #14532d; }
-  .recenter-btn { bottom: calc(140px + var(--safe-bottom)); }
+  .recenter-btn {
+    bottom: calc(108px + var(--safe-bottom)) !important;
+    width: min(88vw, 350px) !important;
+    min-height: 76px !important;
+    padding: 0 22px !important;
+    border-radius: 22px !important;
+    border: 2px solid rgba(56, 189, 248, 0.78) !important;
+    background: rgba(9, 13, 20, 0.52) !important;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    color: rgba(255, 255, 255, 0.96) !important;
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.02em !important;
+    justify-content: center !important;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
+    touch-action: manipulation !important;
+  }
+  .recenter-btn:active {
+    background: rgba(56, 189, 248, 0.38) !important;
+    transform: translateX(-50%) scale(0.96) !important;
+  }
   #preflightLayers { background: rgba(255,255,255,0.04); border-color: var(--border-hud); box-shadow: none; }
   /* v2.4.2: Airspace status strictly automatic (no manual HX override buttons) */
   #btnAllHxOn, #btnAllHxOff, .as-row button, .as-toggle, .hx-btn { display: none !important; }
@@ -1013,6 +1035,8 @@
         <span class="spin-ico">🔄</span> <span id="windTime">--:--</span>
       </button>
     <button id="btnGpsStop" class="seg-btn">📍 GPS stoppen</button>
+    <button id="btnTrackToggle" class="seg-btn active">〰️ Flugweg: EIN</button>
+    <button id="btnTrackClear" class="seg-btn">🗑️ Flugweg löschen</button>
   </div>
 
   <div class="section-lbl">Hintergrundkarte</div>
@@ -1200,7 +1224,7 @@
   }).addTo(map);
 
   // Single-image BAZL cable WMS with padded bottom bbox so the WMS "Last update" stamp sits off-screen
-  // v3.0.2: Viewport-culled official BAZL Seile (precomputed bboxes -> renders only ~150 local lines at zoom >= 11 in <1ms!)
+  // v3.0.3: Viewport-culled official BAZL Seile (precomputed bboxes -> renders only ~150 local lines at zoom >= 11 in <1ms!)
   const cableCanvasRenderer = L.canvas({ padding: 0.25 });
   const cableLayer = L.layerGroup().addTo(map);
   let bazlSeileIndex = null;
@@ -2077,10 +2101,13 @@
 
   const recenterBtn = document.getElementById("btnRecenter");
 
+  const INFLIGHT_ZOOM = 15;
   function syncRecenterButton() {
-    const trackingActive = (gpsWatchId != null || demoTimer != null);
-    recenterBtn.classList.toggle("show", trackingActive && !autoFollow && !!gliderMarker);
+    const zoomedAway = Math.round(map.getZoom()) !== INFLIGHT_ZOOM;
+    const pannedAway = !!gliderMarker && !autoFollow;
+    recenterBtn.classList.toggle("show", pannedAway || zoomedAway);
   }
+  map.on("zoomend", syncRecenterButton);
 
   function makeGliderIcon(headingDeg) {
     return L.divIcon({
@@ -2116,7 +2143,76 @@
     pill.className = "gps-pill " + (mode || "");
   }
 
+  // ===== LIVE FLUGWEG-TRACKING (GPU Canvas, Tages-Speicher, 60fps) =====
+  const TRACK_STORAGE_KEY = "flugkarte_track_" + new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Zurich" });
+  let liveTrackVisible = true;
+  let liveTrackPts = [];
+  try {
+    const savedTrack = JSON.parse(localStorage.getItem(TRACK_STORAGE_KEY) || "[]");
+    if (Array.isArray(savedTrack)) liveTrackPts = savedTrack.filter(pt => Array.isArray(pt) && pt.length === 2);
+  } catch {}
+
+  const trackRenderer = L.canvas({ padding: 0.4 });
+  const liveTrackCasing = L.polyline(liveTrackPts, {
+    renderer: trackRenderer,
+    color: "#000000",
+    weight: 6,
+    opacity: 0.55,
+    dashArray: "7 7",
+    lineCap: "round",
+    smoothFactor: 1.5,
+    interactive: false
+  }).addTo(map);
+  const liveTrackLine = L.polyline(liveTrackPts, {
+    renderer: trackRenderer,
+    color: "#00f5ff",
+    weight: 3.5,
+    opacity: 0.95,
+    dashArray: "7 7",
+    lineCap: "round",
+    smoothFactor: 1.5,
+    interactive: false
+  }).addTo(map);
+
+  function recordLiveTrackPoint(lat, lon) {
+    if (!isFinite(lat) || !isFinite(lon)) return;
+    const prev = liveTrackPts[liveTrackPts.length - 1];
+    if (prev) {
+      const d = map.distance(prev, [lat, lon]);
+      if (d < 20 || d > 5000) return; // >=20m filter keeps 6h XC smooth; >5km ignores GPS teleports
+    }
+    const pt = [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5];
+    liveTrackPts.push(pt);
+    if (liveTrackPts.length > 8000) liveTrackPts.shift();
+    liveTrackCasing.addLatLng(pt);
+    liveTrackLine.addLatLng(pt);
+    try { localStorage.setItem(TRACK_STORAGE_KEY, JSON.stringify(liveTrackPts)); } catch {}
+  }
+
+  const btnTrackToggle = document.getElementById("btnTrackToggle");
+  if (btnTrackToggle) btnTrackToggle.onclick = () => {
+    liveTrackVisible = !liveTrackVisible;
+    btnTrackToggle.classList.toggle("active", liveTrackVisible);
+    btnTrackToggle.textContent = liveTrackVisible ? "〰️ Flugweg: EIN" : "〰️ Flugweg: AUS";
+    if (liveTrackVisible) {
+      liveTrackCasing.addTo(map);
+      liveTrackLine.addTo(map);
+    } else {
+      map.removeLayer(liveTrackCasing);
+      map.removeLayer(liveTrackLine);
+    }
+  };
+  const btnTrackClear = document.getElementById("btnTrackClear");
+  if (btnTrackClear) btnTrackClear.onclick = () => {
+    liveTrackPts = [];
+    liveTrackCasing.setLatLngs([]);
+    liveTrackLine.setLatLngs([]);
+    try { localStorage.removeItem(TRACK_STORAGE_KEY); } catch {}
+    showToast("🗑️ Flugweg gelöscht");
+  };
+
   function updateGliderOnMap(lat, lon, headingDeg, accuracyM) {
+    recordLiveTrackPoint(lat, lon);
     const h = headingDeg != null && !isNaN(headingDeg) ? headingDeg : lastHeading;
     if (!gliderMarker) {
       gliderMarker = L.marker([lat, lon], { icon: makeGliderIcon(0), zIndexOffset: 1000 }).addTo(map);
@@ -2314,14 +2410,23 @@
     }
   });
 
-  recenterBtn.onclick = () => {
+  function snapToInFlight() {
+    map.stop();
+    autoFollow = true;
+    if (typeof userZoomed !== "undefined") userZoomed = false;
     if (gliderMarker) {
-      autoFollow = true;
-      map.panTo(gliderMarker.getLatLng(), { animate: true, duration: 0.35 });
-      syncRecenterButton();
-      showToast("Auto-Zentrieren aktiv");
+      map.setView(gliderMarker.getLatLng(), INFLIGHT_ZOOM, { animate: false });
+    } else {
+      if (typeof startGps === "function" && gpsWatchId == null) { try { startGps(); } catch (_) {} }
+      map.setView([46.6863, 7.8632], INFLIGHT_ZOOM, { animate: false });
     }
-  };
+    if (typeof startCompass === "function") { try { startCompass(); } catch (_) {} }
+    if (typeof window.__setRotMode === "function") window.__setRotMode("course");
+    syncRecenterButton();
+    showToast("🎯 In-Flight: Zentriert, Zoom 15 & KURS ↑");
+  }
+  window.__snapToInFlight = snapToInFlight;
+  recenterBtn.onclick = snapToInFlight;
 
   // ===== SCREEN WAKE LOCK =====
   let wakeLock = null;
@@ -3038,16 +3143,9 @@
 
     const btnC2 = document.getElementById("btnCenter2");
     if (btnC2) btnC2.addEventListener("click", () => {
-      map.stop();
-      if (typeof autoFollow !== "undefined") autoFollow = true;
-      if (typeof gliderMarker !== "undefined" && gliderMarker) {
-        const ll = gliderMarker.getLatLng();
-        map.setView(ll, Math.max(map.getZoom(), 14), { animate: false });
+      if (typeof window.__snapToInFlight === "function") {
+        window.__snapToInFlight();
       }
-      if (typeof startCompass === "function") { try { startCompass(); } catch (_) {} }
-      window.__setRotMode("course");
-      if (typeof syncRecenterButton === "function") syncRecenterButton();
-      if (typeof showToast === "function") showToast("🎯 Zentriert & KURS ↑ aktiv");
     });
 
     updateRotUI();
