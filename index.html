@@ -1352,6 +1352,9 @@
       if ((!a.toggleable || isLsrRow) && !hxLabel && isActive) {
         btn.className = "status-toggle active-zone";
         btn.textContent = "🔴 AKTIV";
+      } else if ((!a.toggleable || isLsrRow) && hxLabel) {
+        btn.className = "status-toggle inactive-zone";
+        btn.textContent = "🟡 HX";
       } else if (!a.toggleable || isLsrRow) {
         btn.className = "status-toggle inactive-zone";
         btn.textContent = "⚪ INAKTIV";
