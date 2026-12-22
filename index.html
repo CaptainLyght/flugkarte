@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="./manifest.json">
-<title>Flugkarte iPhone v4.1.0 – Minimalist Offline Flight Map</title>
+<title>Flugkarte iPhone v4.2.0 – Minimalist Offline Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -1393,6 +1393,342 @@
     border-color: rgba(239, 68, 68, 0.55);
     color: #fecaca;
   }
+
+  /* ===== v4.2.0 IN-AIR PULSE DOT & OFFLINE FLIGHT LOGBOOK ===== */
+  .in-air-dot {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+    margin-right: 5px;
+    flex: 0 0 auto;
+    animation: inAirPulse 1.8s infinite;
+  }
+  .in-air-dot.active { display: inline-block; }
+  @keyframes inAirPulse {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75); }
+    70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  }
+
+  .lb-entry-btn {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(34, 197, 94, 0.10));
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: left;
+  }
+  .lb-entry-btn:active { transform: scale(0.99); background: rgba(56, 189, 248, 0.24); }
+  .lb-entry-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .lb-entry-title { font-size: 13.5px; font-weight: 800; color: #f8fafc; }
+  .lb-entry-sub { font-size: 11px; font-weight: 600; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-entry-chev { font-size: 18px; font-weight: 700; color: #38bdf8; flex: 0 0 auto; }
+
+  #logbookSheet { max-height: 86vh; }
+  .lb-auto-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    color: #cbd5e1;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .lb-auto-pill.in-air {
+    background: rgba(34, 197, 94, 0.24);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.5);
+  }
+
+  .lb-glider-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lb-glider-bar::-webkit-scrollbar { display: none; }
+  .lb-glider-pill {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .lb-glider-pill.active {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: #38bdf8;
+    color: #f0f9ff;
+  }
+  .lb-glider-pill.add {
+    border-style: dashed;
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #7dd3fc;
+  }
+  .lb-glider-manage {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .lb-mini-link {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lb-mini-link.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+  .lb-editor {
+    display: none;
+    margin-top: 8px;
+    padding: 9px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    gap: 6px;
+    flex-direction: column;
+  }
+  .lb-editor.open { display: flex; }
+  .lb-input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+    box-sizing: border-box;
+  }
+  .lb-editor-row { display: flex; gap: 6px; }
+
+  .lb-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .lb-stat-box {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .lb-stat-box.wide { grid-column: span 2; }
+  .lb-stat-k {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lb-stat-v {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lb-stat-dates {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-stat-dates strong { color: #e2e8f0; font-weight: 700; }
+
+  .lb-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .lb-act-btn {
+    padding: 10px 8px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: center;
+  }
+  .lb-act-btn.primary {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #a7f3d0;
+  }
+  .lb-act-btn.import {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+  }
+
+  .lb-flight-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 6px;
+  }
+  .lb-empty {
+    text-align: center;
+    padding: 18px 10px;
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.45;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+  }
+  .lb-flight-card {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    padding: 9px 11px;
+    transition: border-color 0.15s;
+  }
+  .lb-flight-card.expanded {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(15, 23, 42, 0.80);
+  }
+  .lb-flight-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .lb-flight-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .lb-flight-date {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .lb-flight-glider-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+  }
+  .lb-flight-src {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(34, 197, 94, 0.18);
+    color: #86efac;
+    text-transform: uppercase;
+  }
+  .lb-flight-meta {
+    font-size: 11px;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-flight-right {
+    text-align: right;
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .lb-flight-dur { font-size: 13px; font-weight: 900; color: #f8fafc; }
+  .lb-flight-dist { font-size: 11px; font-weight: 700; color: #38bdf8; }
+  .lb-flight-note-preview {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #cbd5e1;
+    font-style: italic;
+  }
+  .lb-flight-detail {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .lb-detail-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lb-select {
+    flex: 1;
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .lb-detail-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .lb-det-btn {
+    padding: 7px 5px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .lb-det-btn.map { border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+  .lb-det-btn.igc { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+  .lb-det-btn.del { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  .lb-det-btn.del.confirm { background: rgba(239, 68, 68, 0.30); color: #ffffff; }
 </style>
 </head>
 <body>
@@ -1485,7 +1821,7 @@
 <div id="menuSheet" class="sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <div class="sheet-title">⚙️ Einstellungen <span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:4px;">v4.1</span></div>
+    <div class="sheet-title">⚙️ Einstellungen <span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:4px;">v4.2</span></div>
     <button class="sheet-close" data-close>✕</button>
   </div>
 
@@ -1496,6 +1832,18 @@
       <button class="seg-btn active" data-base="sat" type="button">🛰️ Satellit</button>
       <button class="seg-btn" data-base="topo" type="button">🗺️ Topo</button>
     </div>
+  </div>
+
+  <!-- Card 1b: Internes Offline-Flugbuch (Auto Start/Landung) -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>📖 Mein Flugbuch</span><span id="lbAutoBadgeMini" class="card-pill">Auto-Erkennung</span></div>
+    <button id="btnOpenLogbook" class="lb-entry-btn" type="button">
+      <div class="lb-entry-main">
+        <span class="lb-entry-title" id="lbEntryTitle">📖 Flugbuch &amp; Schirme</span>
+        <span class="lb-entry-sub" id="lbEntrySub">0 Flüge · 0h 00min · 100 % lokal offline</span>
+      </div>
+      <span class="lb-entry-chev">›</span>
+    </button>
   </div>
 
   <!-- Card 2: Thermik (kk7) — ein einziger sauberer Schalter -->
@@ -1557,6 +1905,69 @@
   </div>
 </div>
 
+
+<!-- SHEET: INTERNES OFFLINE-FLUGBUCH (v4.2.0) -->
+<div id="logbookSheet" class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <div class="sheet-title">📖 Flugbuch <span id="lbAutoPill" class="lb-auto-pill">Auto bereit</span></div>
+    <button class="sheet-close" data-close>✕</button>
+  </div>
+
+  <!-- Schirm-Auswahl & Verwaltung -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>🪂 Schirme</span><span id="lbActiveGliderBadge" class="card-pill">Aktiv: —</span></div>
+    <div id="lbGliderBar" class="lb-glider-bar"></div>
+    <div class="lb-glider-manage">
+      <span id="lbGliderHint">Tippe einen Schirm für getrennte Statistik &amp; neue Flüge</span>
+      <div style="display:flex;gap:5px;flex:0 0 auto;">
+        <button id="btnLbEditGlider" class="lb-mini-link" type="button">✏️ Umbenennen</button>
+        <button id="btnLbDelGlider" class="lb-mini-link danger" type="button">🗑️</button>
+      </div>
+    </div>
+    <div id="lbGliderEditor" class="lb-editor">
+      <input id="lbGliderNameInput" class="lb-input" type="text" placeholder="Schirmname (z.B. Ozone Lyght MS)" autocomplete="off">
+      <div class="lb-editor-row">
+        <button id="btnLbGliderSave" class="lb-act-btn primary" type="button" style="flex:1;padding:7px;">✓ Speichern</button>
+        <button id="btnLbGliderCancel" class="lb-act-btn" type="button" style="flex:0 0 auto;padding:7px 12px;">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Getrennte Statistik pro Schirm (alle 11 Kennzahlen) -->
+  <div class="ios-card" id="lbStatsCard">
+    <div class="ios-card-title"><span id="lbStatsTitle">📊 Statistik</span><span id="lbStatsScope" class="card-pill">Lokal · Offline</span></div>
+    <div class="lb-stats-grid">
+      <div class="lb-stat-box"><span class="lb-stat-k">Flüge</span><span class="lb-stat-v" id="lbStCount">0</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Gesamtdauer</span><span class="lb-stat-v" id="lbStDur">0h 00min</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Max. Dauer</span><span class="lb-stat-v" id="lbStMaxDur">—</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Gesamtdistanz</span><span class="lb-stat-v" id="lbStDist">0.0 km</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Max. Strecke</span><span class="lb-stat-v" id="lbStMaxDist">—</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Ø Tempo</span><span class="lb-stat-v" id="lbStAvgSpd">—</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Min. Höhe</span><span class="lb-stat-v" id="lbStMinAlt">—</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Max. Höhe</span><span class="lb-stat-v" id="lbStMaxAlt">—</span></div>
+      <div class="lb-stat-box"><span class="lb-stat-k">Vario min / max</span><span class="lb-stat-v" id="lbStVario">—</span></div>
+    </div>
+    <div class="lb-stat-dates">
+      <span>Erster Flug: <strong id="lbStFirst">—</strong></span>
+      <span>Letzter Flug: <strong id="lbStLast">—</strong></span>
+    </div>
+  </div>
+
+  <!-- 1-Tap Speichern & .IGC Import -->
+  <div class="lb-actions-row">
+    <button id="btnLbSaveNow" class="lb-act-btn primary" type="button">💾 Flug jetzt speichern</button>
+    <button id="btnLbImportIgc" class="lb-act-btn import" type="button">📂 .IGC importieren</button>
+  </div>
+  <input id="igcFileInput" type="file" accept=".igc,.IGC,text/plain" style="display:none;">
+
+  <!-- Flugliste -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>📋 Gespeicherte Flüge</span><span id="lbListCountPill" class="card-pill">0 Flüge</span></div>
+    <div id="lbFlightList" class="lb-flight-list"></div>
+  </div>
+</div>
+
 <!-- v2.4 BIG ZOOM BUTTONS -->
 <div class="zoom-big" aria-label="Zoom">
   <button id="btnZoomIn" type="button" aria-label="Reinzoomen">+</button>
@@ -1591,7 +2002,7 @@
     </div>
   </div>
   <div class="hf-actions">
-    <div class="hf-clock-pill" id="clockVal">--:--</div>
+    <div class="hf-clock-pill" id="clockPill"><span class="in-air-dot" id="inAirDot" aria-hidden="true"></span><span id="clockVal">--:--</span></div>
     <button id="btnCenter2" class="hf-btn hf-ico" title="GPS starten / Zentrieren">🎯</button>
     <button id="btnMenu2" class="hf-btn hf-ico" title="Einstellungen">⚙️</button>
   </div>
@@ -3198,24 +3609,26 @@
     return dStr + String(mInt).padStart(2, "0") + String(Math.min(999, mFrac)).padStart(3, "0") + hemi;
   }
 
-  function buildIgcString() {
-    if (!liveTrackPts.length) return "";
-    const firstTs = liveTrackPts[0][3] || Date.now();
+  function buildIgcString(customPts, gliderName) {
+    const pts = Array.isArray(customPts) ? customPts : liveTrackPts;
+    if (!pts.length) return "";
+    const firstTs = pts[0][3] || Date.now();
     const d0 = new Date(firstTs);
     const dd = String(d0.getUTCDate()).padStart(2, "0");
     const mm = String(d0.getUTCMonth() + 1).padStart(2, "0");
     const yy = String(d0.getUTCFullYear()).slice(-2);
+    const cleanGlider = String(gliderName || "Paraglider").replace(/[\r\n]+/g, " ").trim() || "Paraglider";
     const out = [
-      "AXFK001Flugkarte iPhone v4.1.0",
+      "AXFK001Flugkarte iPhone v4.2.0",
       "HFDTE" + dd + mm + yy,
-      "HFPLTPILOTINCHARGE:Silvan Amacher",
-      "HFGTYGLIDERTYPE:Paraglider",
+      "HFPLTPILOTINCHARGE:Pilot",
+      "HFGTYGLIDERTYPE:" + cleanGlider,
       "HFDTM100GPSDATUM:WGS-84",
-      "HFRFWFIRMWAREVERSION:4.1.0",
+      "HFRFWFIRMWAREVERSION:4.2.0",
       "HFRHWHARDWAREVERSION:iPhone WebApp"
     ];
-    for (let i = 0; i < liveTrackPts.length; i++) {
-      const pt = liveTrackPts[i];
+    for (let i = 0; i < pts.length; i++) {
+      const pt = pts[i];
       const dt = new Date(pt[3] || (firstTs + i * 5000));
       const hhmmss = String(dt.getUTCHours()).padStart(2, "0") +
         String(dt.getUTCMinutes()).padStart(2, "0") +
@@ -3336,8 +3749,12 @@
           hdg = compassHeading != null ? compassHeading : (gpsHdgOk ? c.heading : lastHeading);
         }
         const acc = c.accuracy ? "±" + Math.round(c.accuracy) + "m" : "LIVE";
+        const fixTs = pos.timestamp || Date.now();
         updateHud(c.altitude, hdg, spdKmh, "live", acc);
-        updateGliderOnMap(c.latitude, c.longitude, hdg, c.accuracy, c.altitude, pos.timestamp || Date.now());
+        updateGliderOnMap(c.latitude, c.longitude, hdg, c.accuracy, c.altitude, fixTs);
+        if (typeof window.__autoFlightFeed === "function") {
+          window.__autoFlightFeed(c.latitude, c.longitude, c.altitude, spdKmh, fixTs);
+        }
       },
       (err) => {
         updateHud(null, null, null, "err", "GPS ERR");
@@ -3600,6 +4017,8 @@
     backdrop.classList.remove("open");
     airspaceSheet.classList.remove("open");
     menuSheet.classList.remove("open");
+    const lbEl = document.getElementById("logbookSheet");
+    if (lbEl) lbEl.classList.remove("open");
     if (typeof lockSosPanel === "function") lockSosPanel();
   }
   function openSheet(sheetEl) {
@@ -3607,6 +4026,9 @@
     if (sheetEl === menuSheet) {
       if (typeof updateFlightStatsUI === "function") updateFlightStatsUI();
       if (typeof updateSosUI === "function") updateSosUI();
+      if (typeof window.__refreshLogbookSummary === "function") window.__refreshLogbookSummary();
+    } else if (sheetEl && sheetEl.id === "logbookSheet") {
+      if (typeof window.__renderLogbookSheet === "function") window.__renderLogbookSheet();
     }
     backdrop.classList.add("open");
     sheetEl.classList.add("open");
@@ -4617,7 +5039,1036 @@
   })();
 
 
-  // ===== v4.1.0 OFFLINE PWA SERVICE WORKER & STATUS =====
+
+  // ===== v4.2.0 AUTOMATIC TAKEOFF/LANDING DETECTOR & OFFLINE FLIGHT LOGBOOK =====
+  (function initFlightLogbookV420() {
+    const LOGBOOK_KEY = "flugkarte_logbook_v1";
+    const MAX_TRACK_PTS_PER_FLIGHT = 600;
+    const ALL_GLIDERS_ID = "__ALL__";
+
+    // Auto-detection thresholds (exact spec)
+    const TAKEOFF_SPEED_KMH = 14;
+    const TAKEOFF_ALT_DELTA_M = 8;
+    const TAKEOFF_LOOKBACK_MS = 15000;
+    const TAKEOFF_SUSTAIN_MS = 5000;
+    const LANDING_SPEED_KMH = 4;
+    const LANDING_ALT_TOL_M = 3;
+    const LANDING_IDLE_MS = 60000;
+    const PRE_BUFFER_MAX_MS = 45000;
+
+    function uid(prefix) {
+      return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function defaultState() {
+      const gid = "g_default_1";
+      return {
+        version: 1,
+        activeGliderId: gid,
+        gliders: [{ id: gid, name: "Mein Gleitschirm", createdAt: Date.now() }],
+        flights: []
+      };
+    }
+
+    function loadLogbook() {
+      try {
+        const raw = localStorage.getItem(LOGBOOK_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.gliders) || !Array.isArray(parsed.flights)) return defaultState();
+        if (parsed.gliders.length === 0) {
+          const def = defaultState();
+          parsed.gliders = def.gliders;
+          parsed.activeGliderId = def.activeGliderId;
+        }
+        if (!parsed.gliders.some((g) => g.id === parsed.activeGliderId)) {
+          parsed.activeGliderId = parsed.gliders[0].id;
+        }
+        return parsed;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let lbState = loadLogbook();
+    let selectedScopeId = lbState.activeGliderId; // either a gliderId or ALL_GLIDERS_ID
+    let expandedFlightId = null;
+    let confirmDeleteFlightId = null;
+    let confirmDeleteGlider = false;
+    let editorMode = null; // "add" | "rename"
+    let logbookPreviewLayer = null;
+    let previewedFlightId = null;
+
+    function downsampleTrack(pts, maxPts) {
+      if (!Array.isArray(pts) || pts.length <= maxPts) {
+        return (pts || []).map((p) => [
+          Math.round(p[0] * 1e5) / 1e5,
+          Math.round(p[1] * 1e5) / 1e5,
+          p[2] != null && isFinite(p[2]) ? Math.round(p[2] * 10) / 10 : null,
+          p[3] != null && isFinite(p[3]) ? Math.round(p[3]) : null
+        ]);
+      }
+      const step = (pts.length - 1) / (maxPts - 1);
+      const out = [];
+      for (let i = 0; i < maxPts; i++) {
+        const p = pts[Math.min(pts.length - 1, Math.round(i * step))];
+        out.push([
+          Math.round(p[0] * 1e5) / 1e5,
+          Math.round(p[1] * 1e5) / 1e5,
+          p[2] != null && isFinite(p[2]) ? Math.round(p[2] * 10) / 10 : null,
+          p[3] != null && isFinite(p[3]) ? Math.round(p[3]) : null
+        ]);
+      }
+      return out;
+    }
+
+    function saveLogbook() {
+      try {
+        localStorage.setItem(LOGBOOK_KEY, JSON.stringify(lbState));
+        return true;
+      } catch (err) {
+        // QuotaExceededError safe fallback: compress older flight tracks while keeping all stats intact
+        try {
+          for (let i = 0; i < lbState.flights.length; i++) {
+            const fl = lbState.flights[i];
+            if (Array.isArray(fl.track) && fl.track.length > 120) {
+              fl.track = downsampleTrack(fl.track, 120);
+            }
+          }
+          localStorage.setItem(LOGBOOK_KEY, JSON.stringify(lbState));
+          return true;
+        } catch {
+          try {
+            // Last resort: keep stats for oldest flights, trim their tracks to 30 pts
+            for (let i = 0; i < lbState.flights.length - 5; i++) {
+              const fl = lbState.flights[i];
+              if (Array.isArray(fl.track) && fl.track.length > 30) {
+                fl.track = downsampleTrack(fl.track, 30);
+              }
+            }
+            localStorage.setItem(LOGBOOK_KEY, JSON.stringify(lbState));
+            return true;
+          } catch {
+            showToast("⚠️ Speicher voll – bitte alte Flüge exportieren & löschen", 4500);
+            return false;
+          }
+        }
+      }
+    }
+
+    function haversineM(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function computeTrackMetrics(pts) {
+      if (!Array.isArray(pts) || pts.length < 2) {
+        return {
+          startTs: pts && pts[0] && pts[0][3] ? pts[0][3] : Date.now(),
+          endTs: pts && pts[0] && pts[0][3] ? pts[0][3] : Date.now(),
+          durSec: 0,
+          distKm: 0,
+          avgSpeedKmh: 0,
+          minAltM: null,
+          maxAltM: null,
+          gainM: 0,
+          varioMinMs: null,
+          varioMaxMs: null
+        };
+      }
+      let distM = 0;
+      let minAlt = Infinity;
+      let maxAlt = -Infinity;
+      let gainM = 0;
+      let varioMin = Infinity;
+      let varioMax = -Infinity;
+      const vHist = [];
+
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const alt = p[2] != null && isFinite(p[2]) ? p[2] : null;
+        if (alt != null) {
+          if (alt < minAlt) minAlt = alt;
+          if (alt > maxAlt) maxAlt = alt;
+        }
+        if (i > 0) {
+          const prev = pts[i - 1];
+          const segM = haversineM(prev[0], prev[1], p[0], p[1]);
+          if (isFinite(segM) && segM < 50000) distM += segM;
+          const prevAlt = prev[2] != null && isFinite(prev[2]) ? prev[2] : null;
+          if (prevAlt != null && alt != null) {
+            if (alt > prevAlt) gainM += (alt - prevAlt);
+            const dt = (p[3] != null && prev[3] != null) ? (p[3] - prev[3]) / 1000 : 0;
+            if (dt >= 0.5 && dt <= 120) {
+              const rawV = (alt - prevAlt) / dt;
+              if (isFinite(rawV) && Math.abs(rawV) <= 15) {
+                vHist.push(rawV);
+                if (vHist.length > 3) vHist.shift();
+                let sum = 0;
+                for (let k = 0; k < vHist.length; k++) sum += vHist[k];
+                const avgV = sum / vHist.length;
+                if (avgV < varioMin) varioMin = avgV;
+                if (avgV > varioMax) varioMax = avgV;
+              }
+            }
+          }
+        }
+      }
+
+      const startTs = pts[0][3] != null && isFinite(pts[0][3]) ? pts[0][3] : Date.now();
+      const endTs = pts[pts.length - 1][3] != null && isFinite(pts[pts.length - 1][3]) ? pts[pts.length - 1][3] : startTs;
+      const durSec = Math.max(0, Math.round((endTs - startTs) / 1000));
+      const distKm = Math.round((distM / 1000) * 100) / 100;
+      const avgSpeedKmh = durSec > 0 ? Math.round((distKm / (durSec / 3600)) * 10) / 10 : 0;
+
+      return {
+        startTs,
+        endTs,
+        durSec,
+        distKm,
+        avgSpeedKmh,
+        minAltM: minAlt < Infinity ? Math.round(minAlt) : null,
+        maxAltM: maxAlt > -Infinity ? Math.round(maxAlt) : null,
+        gainM: Math.round(gainM),
+        varioMinMs: varioMin < Infinity ? Math.round(varioMin * 10) / 10 : null,
+        varioMaxMs: varioMax > -Infinity ? Math.round(varioMax * 10) / 10 : null
+      };
+    }
+
+    function fmtHoursMin(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h === 0 && m === 0 && s > 0) return "0h 01min";
+      return h + "h " + String(m).padStart(2, "0") + "min";
+    }
+
+    function fmtDateCH(ts) {
+      if (!ts || !isFinite(ts)) return "—";
+      try {
+        return new Date(ts).toLocaleDateString("de-CH", {
+          timeZone: "Europe/Zurich",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric"
+        });
+      } catch {
+        const d = new Date(ts);
+        return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear();
+      }
+    }
+
+    function fmtTimeCH(ts) {
+      if (!ts || !isFinite(ts)) return "--:--";
+      try {
+        return new Date(ts).toLocaleTimeString("de-CH", {
+          timeZone: "Europe/Zurich",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      } catch {
+        return "--:--";
+      }
+    }
+
+    function getGliderName(gid) {
+      const g = lbState.gliders.find((x) => x.id === gid);
+      return g ? g.name : "Unbekannt";
+    }
+
+    function getFilteredFlights(scopeId) {
+      const list = scopeId === ALL_GLIDERS_ID
+        ? lbState.flights.slice()
+        : lbState.flights.filter((f) => f.gliderId === scopeId);
+      list.sort((a, b) => (b.startTs || 0) - (a.startTs || 0));
+      return list;
+    }
+
+    function computeGliderStats(scopeId) {
+      const flights = getFilteredFlights(scopeId);
+      const count = flights.length;
+      if (count === 0) {
+        return {
+          count: 0,
+          totalDurSec: 0,
+          maxDurSec: 0,
+          totalDistKm: 0,
+          maxDistKm: 0,
+          avgSpeedKmh: null,
+          minAltM: null,
+          maxAltM: null,
+          varioMinMs: null,
+          varioMaxMs: null,
+          firstTs: null,
+          lastTs: null
+        };
+      }
+      let totalDurSec = 0, maxDurSec = 0, totalDistKm = 0, maxDistKm = 0;
+      let minAlt = Infinity, maxAlt = -Infinity;
+      let vMin = Infinity, vMax = -Infinity;
+      let firstTs = Infinity, lastTs = -Infinity;
+
+      for (const f of flights) {
+        const dur = Number(f.durSec) || 0;
+        const dist = Number(f.distKm) || 0;
+        totalDurSec += dur;
+        if (dur > maxDurSec) maxDurSec = dur;
+        totalDistKm += dist;
+        if (dist > maxDistKm) maxDistKm = dist;
+        if (f.minAltM != null && isFinite(f.minAltM) && f.minAltM < minAlt) minAlt = f.minAltM;
+        if (f.maxAltM != null && isFinite(f.maxAltM) && f.maxAltM > maxAlt) maxAlt = f.maxAltM;
+        if (f.varioMinMs != null && isFinite(f.varioMinMs) && f.varioMinMs < vMin) vMin = f.varioMinMs;
+        if (f.varioMaxMs != null && isFinite(f.varioMaxMs) && f.varioMaxMs > vMax) vMax = f.varioMaxMs;
+        if (f.startTs != null && isFinite(f.startTs)) {
+          if (f.startTs < firstTs) firstTs = f.startTs;
+          if (f.startTs > lastTs) lastTs = f.startTs;
+        }
+      }
+      const avgSpeedKmh = totalDurSec > 0 ? Math.round((totalDistKm / (totalDurSec / 3600)) * 10) / 10 : null;
+      return {
+        count,
+        totalDurSec,
+        maxDurSec,
+        totalDistKm: Math.round(totalDistKm * 100) / 100,
+        maxDistKm: Math.round(maxDistKm * 100) / 100,
+        avgSpeedKmh,
+        minAltM: minAlt < Infinity ? Math.round(minAlt) : null,
+        maxAltM: maxAlt > -Infinity ? Math.round(maxAlt) : null,
+        varioMinMs: vMin < Infinity ? Math.round(vMin * 10) / 10 : null,
+        varioMaxMs: vMax > -Infinity ? Math.round(vMax * 10) / 10 : null,
+        firstTs: firstTs < Infinity ? firstTs : null,
+        lastTs: lastTs > -Infinity ? lastTs : null
+      };
+    }
+
+    function addFlightRecord(pts, opts) {
+      const options = opts || {};
+      const gliderId = options.gliderId || lbState.activeGliderId;
+      const metrics = computeTrackMetrics(pts);
+      const flight = {
+        id: uid("fl"),
+        gliderId,
+        date: new Date(metrics.startTs).toISOString().slice(0, 10),
+        startTs: metrics.startTs,
+        endTs: metrics.endTs,
+        durSec: metrics.durSec,
+        distKm: metrics.distKm,
+        avgSpeedKmh: metrics.avgSpeedKmh,
+        minAltM: metrics.minAltM,
+        maxAltM: metrics.maxAltM,
+        gainM: metrics.gainM,
+        varioMinMs: metrics.varioMinMs,
+        varioMaxMs: metrics.varioMaxMs,
+        note: options.note || "",
+        source: options.source || "manual",
+        track: downsampleTrack(pts, MAX_TRACK_PTS_PER_FLIGHT)
+      };
+      lbState.flights.unshift(flight);
+      saveLogbook();
+      refreshLogbookSummary();
+      const sheet = document.getElementById("logbookSheet");
+      if (sheet && sheet.classList.contains("open")) renderLogbookSheet();
+      return flight;
+    }
+
+    // ===== ON-DEVICE .IGC PARSER (HFDTE, HFGTY, B-records) =====
+    function parseIgcCoord(str, isLat) {
+      const dLen = isLat ? 2 : 3;
+      const deg = parseInt(str.slice(0, dLen), 10);
+      const minInt = parseInt(str.slice(dLen, dLen + 2), 10);
+      const minFrac = parseInt(str.slice(dLen + 2, dLen + 5), 10);
+      const hemi = str.slice(dLen + 5, dLen + 6).toUpperCase();
+      if (!isFinite(deg) || !isFinite(minInt) || !isFinite(minFrac)) return null;
+      let val = deg + (minInt + minFrac / 1000) / 60;
+      if (hemi === "S" || hemi === "W") val = -val;
+      return val;
+    }
+
+    function parseIgcString(igcText) {
+      const lines = String(igcText || "").split(/\r?\n/);
+      let baseDateUtc = null;
+      let gliderType = "";
+      const pts = [];
+      let dayOffsetMs = 0;
+      let lastSecOfDay = -1;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        if (line.startsWith("HFDTE")) {
+          // Support both HFDTEDDMMYY and HFDTEDATE:DDMMYY,NN
+          const m = line.match(/HFDTE(?:DATE:)?(\d{2})(\d{2})(\d{2})/);
+          if (m) {
+            const dd = parseInt(m[1], 10);
+            const mm = parseInt(m[2], 10);
+            const yy = parseInt(m[3], 10);
+            const yyyy = yy >= 80 ? 1900 + yy : 2000 + yy;
+            baseDateUtc = Date.UTC(yyyy, mm - 1, dd, 0, 0, 0);
+          }
+        } else if (line.startsWith("HFGTY")) {
+          const colon = line.indexOf(":");
+          gliderType = (colon >= 0 ? line.slice(colon + 1) : line.slice(5)).trim();
+        } else if (line.startsWith("B") && line.length >= 35) {
+          const hh = parseInt(line.slice(1, 3), 10);
+          const mi = parseInt(line.slice(3, 5), 10);
+          const ss = parseInt(line.slice(5, 7), 10);
+          const lat = parseIgcCoord(line.slice(7, 15), true);
+          const lon = parseIgcCoord(line.slice(15, 24), false);
+          const pAlt = parseInt(line.slice(25, 30), 10);
+          const gAlt = parseInt(line.slice(30, 35), 10);
+          if (lat == null || lon == null || !isFinite(hh) || !isFinite(mi) || !isFinite(ss)) continue;
+          const secOfDay = hh * 3600 + mi * 60 + ss;
+          if (lastSecOfDay >= 0 && secOfDay + 3600 < lastSecOfDay) {
+            dayOffsetMs += 86400000; // midnight UTC rollover
+          }
+          lastSecOfDay = secOfDay;
+          if (baseDateUtc == null) {
+            const now = new Date();
+            baseDateUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0);
+          }
+          const ts = baseDateUtc + secOfDay * 1000 + dayOffsetMs;
+          const alt = (isFinite(gAlt) && gAlt > 0) ? gAlt : (isFinite(pAlt) ? pAlt : null);
+          pts.push([lat, lon, alt, ts]);
+        }
+      }
+      return { pts, gliderType, baseDateUtc };
+    }
+
+    // ===== AUTOMATIC TAKEOFF & LANDING DETECTOR =====
+    const detector = {
+      inAir: false,
+      preBuffer: [],          // [{ lat, lon, altM, speedKmh, tsMs }]
+      takeoffCandSince: null, // timestamp when takeoff criteria first met continuously
+      idleSinceTs: null,      // timestamp when landing/idle criteria first met continuously
+      idleRefAlt: null,       // altitude reference when idle started
+      activePts: [],          // [[lat, lon, altM, tsMs], ...]
+      lastSample: null
+    };
+
+    function syncInAirIndicators() {
+      const dot = document.getElementById("inAirDot");
+      if (dot) dot.classList.toggle("active", detector.inAir);
+      const pill = document.getElementById("lbAutoPill");
+      if (pill) {
+        pill.classList.toggle("in-air", detector.inAir);
+        pill.textContent = detector.inAir ? "🟢 Im Flug" : "Auto bereit";
+      }
+      const mini = document.getElementById("lbAutoBadgeMini");
+      if (mini) {
+        mini.textContent = detector.inAir ? "🟢 Im Flug" : "Auto-Erkennung";
+        mini.style.background = detector.inAir ? "rgba(34, 197, 94, 0.24)" : "";
+        mini.style.color = detector.inAir ? "#86efac" : "";
+      }
+    }
+
+    function autoFlightFeed(lat, lon, altM, speedKmhIn, tsMsIn) {
+      if (!isFinite(lat) || !isFinite(lon)) return;
+      const tsMs = tsMsIn != null && isFinite(tsMsIn) ? Math.round(tsMsIn) : Date.now();
+      const alt = altM != null && isFinite(altM) ? altM : null;
+
+      // Derive ground speed from consecutive fixes if GPS speed is null
+      let speedKmh = (speedKmhIn != null && isFinite(speedKmhIn) && speedKmhIn >= 0) ? speedKmhIn : null;
+      if (speedKmh == null && detector.lastSample && tsMs > detector.lastSample.tsMs) {
+        const dtSec = (tsMs - detector.lastSample.tsMs) / 1000;
+        if (dtSec >= 0.5 && dtSec <= 30) {
+          const dm = haversineM(detector.lastSample.lat, detector.lastSample.lon, lat, lon);
+          speedKmh = (dm / dtSec) * 3.6;
+        }
+      }
+      if (speedKmh == null) speedKmh = 0;
+
+      const sample = { lat, lon, altM: alt, speedKmh, tsMs };
+      detector.lastSample = sample;
+
+      if (!detector.inAir) {
+        // Maintain rolling 45-second pre-takeoff buffer
+        detector.preBuffer.push(sample);
+        while (detector.preBuffer.length > 0 && (tsMs - detector.preBuffer[0].tsMs) > PRE_BUFFER_MAX_MS) {
+          detector.preBuffer.shift();
+        }
+
+        // Check vertical change |Δalt| >= 8 m within last 15 s
+        let maxAltDelta = 0;
+        if (alt != null) {
+          for (let i = detector.preBuffer.length - 1; i >= 0; i--) {
+            const b = detector.preBuffer[i];
+            if (tsMs - b.tsMs > TAKEOFF_LOOKBACK_MS) break;
+            if (b.altM != null) {
+              const dAlt = Math.abs(alt - b.altM);
+              if (dAlt > maxAltDelta) maxAltDelta = dAlt;
+            }
+          }
+        }
+
+        const takeoffCond = (speedKmh >= TAKEOFF_SPEED_KMH) && (maxAltDelta >= TAKEOFF_ALT_DELTA_M);
+        if (takeoffCond) {
+          if (detector.takeoffCandSince == null) {
+            detector.takeoffCandSince = tsMs;
+          } else if (tsMs - detector.takeoffCandSince >= TAKEOFF_SUSTAIN_MS) {
+            // AUTO-START TRIGGERED! Backdate to takeoff point inside the 15s window before candidate start
+            const backdateLimit = detector.takeoffCandSince - TAKEOFF_LOOKBACK_MS;
+            let startIdx = 0;
+            for (let i = 0; i < detector.preBuffer.length; i++) {
+              if (detector.preBuffer[i].tsMs >= backdateLimit) {
+                startIdx = i;
+                break;
+              }
+            }
+            // Refine startIdx to first point with meaningful movement or altitude shift
+            const baseAlt = detector.preBuffer[startIdx].altM;
+            for (let i = startIdx; i < detector.preBuffer.length; i++) {
+              const b = detector.preBuffer[i];
+              if (b.speedKmh >= 8 || (baseAlt != null && b.altM != null && Math.abs(b.altM - baseAlt) >= 2)) {
+                startIdx = Math.max(startIdx, i > 0 ? i - 1 : i);
+                break;
+              }
+            }
+            detector.activePts = detector.preBuffer.slice(startIdx).map((b) => [b.lat, b.lon, b.altM, b.tsMs]);
+            detector.inAir = true;
+            detector.takeoffCandSince = null;
+            detector.idleSinceTs = null;
+            detector.idleRefAlt = null;
+            syncInAirIndicators();
+            showToast("🛫 Start erkannt – Flugbuch zeichnet auf", 3200);
+          }
+        } else {
+          detector.takeoffCandSince = null;
+        }
+      } else {
+        // IN-AIR: record point
+        const prevPt = detector.activePts[detector.activePts.length - 1];
+        if (!prevPt || (tsMs - prevPt[3]) >= 900 || haversineM(prevPt[0], prevPt[1], lat, lon) >= 4) {
+          detector.activePts.push([lat, lon, alt, tsMs]);
+          if (detector.activePts.length > 20000) detector.activePts.shift();
+        }
+
+        // Check Auto-Landing: speed < 4 km/h AND |alt - idleRefAlt| <= 3 m for 60 continuous seconds
+        if (speedKmh < LANDING_SPEED_KMH) {
+          if (detector.idleSinceTs == null) {
+            detector.idleSinceTs = tsMs;
+            detector.idleRefAlt = alt;
+          } else {
+            const altStable = (alt == null || detector.idleRefAlt == null)
+              ? true
+              : Math.abs(alt - detector.idleRefAlt) <= LANDING_ALT_TOL_M;
+            if (!altStable) {
+              detector.idleSinceTs = tsMs;
+              detector.idleRefAlt = alt;
+            } else if (tsMs - detector.idleSinceTs >= LANDING_IDLE_MS) {
+              // AUTO-LANDING TRIGGERED! Trim the 60s standing tail cleanly
+              const cutoffTs = detector.idleSinceTs;
+              const trimmed = detector.activePts.filter((p) => p[3] <= cutoffTs);
+              const ptsToSave = trimmed.length >= 2 ? trimmed : detector.activePts.slice();
+              const saved = addFlightRecord(ptsToSave, {
+                gliderId: lbState.activeGliderId,
+                source: "auto"
+              });
+              detector.inAir = false;
+              detector.idleSinceTs = null;
+              detector.idleRefAlt = null;
+              detector.activePts = [];
+              detector.preBuffer = [sample];
+              syncInAirIndicators();
+              showToast("🛬 Landung erkannt – Flug gespeichert (" + fmtHoursMin(saved.durSec) + " · " + saved.distKm.toFixed(1) + " km)", 4500);
+            }
+          }
+        } else {
+          detector.idleSinceTs = null;
+          detector.idleRefAlt = null;
+        }
+      }
+    }
+    window.__autoFlightFeed = autoFlightFeed;
+
+    // Test / Telemetry injection hook (drives HUD, map marker, live track & auto-flight detector identically to real GPS)
+    window.__feedGpsSample = function(lat, lon, altM, speedKmh, tsMs) {
+      const ts = tsMs != null && isFinite(tsMs) ? tsMs : Date.now();
+      updateHud(altM, lastHeading || 0, speedKmh, "live", "±5m");
+      updateGliderOnMap(lat, lon, lastHeading || 0, 5, altM, ts);
+      autoFlightFeed(lat, lon, altM, speedKmh, ts);
+    };
+
+    // ===== MAP PREVIEW FOR SAVED FLIGHT =====
+    function clearLogbookPreview() {
+      if (logbookPreviewLayer) {
+        try { map.removeLayer(logbookPreviewLayer); } catch {}
+        logbookPreviewLayer = null;
+      }
+      previewedFlightId = null;
+    }
+
+    function showFlightOnMap(flight) {
+      if (!flight || !Array.isArray(flight.track) || flight.track.length < 2) {
+        showToast("Kein GPS-Track für diesen Flug gespeichert");
+        return;
+      }
+      clearLogbookPreview();
+      const latlngs = flight.track.map((p) => [p[0], p[1]]);
+      const grp = L.layerGroup();
+      L.polyline(latlngs, {
+        renderer: sharedCanvasRenderer,
+        color: "#000000",
+        weight: 6,
+        opacity: 0.55,
+        lineCap: "round",
+        interactive: false
+      }).addTo(grp);
+      const poly = L.polyline(latlngs, {
+        renderer: sharedCanvasRenderer,
+        color: "#38bdf8",
+        weight: 3.8,
+        opacity: 0.96,
+        lineCap: "round",
+        interactive: false
+      }).addTo(grp);
+      L.circleMarker(latlngs[0], { radius: 6, color: "#fff", weight: 2, fillColor: "#22c55e", fillOpacity: 1 }).addTo(grp);
+      L.circleMarker(latlngs[latlngs.length - 1], { radius: 6, color: "#fff", weight: 2, fillColor: "#ef4444", fillOpacity: 1 }).addTo(grp);
+      grp.addTo(map);
+      logbookPreviewLayer = grp;
+      previewedFlightId = flight.id;
+      closeAllSheets();
+      try {
+        map.fitBounds(poly.getBounds().pad(0.18), { animate: true, maxZoom: 15 });
+      } catch {}
+      showToast("🗺️ Flug vom " + fmtDateCH(flight.startTs) + " (" + flight.distKm.toFixed(1) + " km) auf Karte");
+    }
+
+    function exportFlightAsIgc(flight) {
+      if (!flight || !Array.isArray(flight.track) || flight.track.length < 2) {
+        showToast("Kein Track zum Exportieren vorhanden");
+        return "";
+      }
+      const gName = getGliderName(flight.gliderId);
+      const igc = buildIgcString(flight.track, gName);
+      const dStr = (flight.date || new Date(flight.startTs).toISOString().slice(0, 10));
+      const slug = gName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "flug";
+      const fname = "Flug_" + dStr + "_" + slug + ".igc";
+      const blob = new Blob([igc], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+      showToast("⬇️ .IGC exportiert (" + flight.track.length + " Punkte)");
+      return igc;
+    }
+
+    // ===== UI RENDERING =====
+    function refreshLogbookSummary() {
+      const allSt = computeGliderStats(ALL_GLIDERS_ID);
+      const activeName = getGliderName(lbState.activeGliderId);
+      const tEl = document.getElementById("lbEntryTitle");
+      const sEl = document.getElementById("lbEntrySub");
+      if (tEl) tEl.textContent = "📖 " + activeName;
+      if (sEl) {
+        sEl.textContent = allSt.count + (allSt.count === 1 ? " Flug · " : " Flüge · ") +
+          fmtHoursMin(allSt.totalDurSec) + " · " + allSt.totalDistKm.toFixed(1) + " km";
+      }
+      syncInAirIndicators();
+    }
+    window.__refreshLogbookSummary = refreshLogbookSummary;
+
+    function renderLogbookSheet() {
+      if (selectedScopeId !== ALL_GLIDERS_ID && !lbState.gliders.some((g) => g.id === selectedScopeId)) {
+        selectedScopeId = lbState.activeGliderId;
+      }
+
+      // 1. Active glider badge
+      const badge = document.getElementById("lbActiveGliderBadge");
+      if (badge) badge.textContent = "Aktiv: " + getGliderName(lbState.activeGliderId);
+
+      // 2. Glider selector pills
+      const bar = document.getElementById("lbGliderBar");
+      if (bar) {
+        let htmlPills = "";
+        for (const g of lbState.gliders) {
+          const isSel = selectedScopeId === g.id;
+          const isAct = lbState.activeGliderId === g.id;
+          htmlPills += '<button type="button" class="lb-glider-pill' + (isSel ? " active" : "") + '" data-gid="' + escHtml(g.id) + '">' +
+            (isAct ? "✓ " : "") + escHtml(g.name) + "</button>";
+        }
+        htmlPills += '<button type="button" class="lb-glider-pill' + (selectedScopeId === ALL_GLIDERS_ID ? " active" : "") + '" data-gid="' + ALL_GLIDERS_ID + '">Alle</button>';
+        htmlPills += '<button type="button" class="lb-glider-pill add" id="btnLbAddGliderInline">+ Schirm</button>';
+        bar.innerHTML = htmlPills;
+
+        bar.querySelectorAll("[data-gid]").forEach((btn) => {
+          btn.onclick = () => {
+            const gid = btn.getAttribute("data-gid");
+            selectedScopeId = gid;
+            if (gid !== ALL_GLIDERS_ID) {
+              lbState.activeGliderId = gid;
+              saveLogbook();
+              refreshLogbookSummary();
+            }
+            confirmDeleteGlider = false;
+            renderLogbookSheet();
+          };
+        });
+        const addBtn = document.getElementById("btnLbAddGliderInline");
+        if (addBtn) addBtn.onclick = () => openGliderEditor("add");
+      }
+
+      // Manage buttons visibility
+      const btnEdit = document.getElementById("btnLbEditGlider");
+      const btnDel = document.getElementById("btnLbDelGlider");
+      const isSpecific = selectedScopeId !== ALL_GLIDERS_ID;
+      if (btnEdit) btnEdit.style.display = isSpecific ? "" : "none";
+      if (btnDel) {
+        btnDel.style.display = (isSpecific && lbState.gliders.length > 1) ? "" : "none";
+        btnDel.textContent = confirmDeleteGlider ? "Wirklich?" : "🗑️";
+      }
+
+      // 3. Per-Glider Stats (all 11 metrics)
+      const st = computeGliderStats(selectedScopeId);
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set("lbStatsTitle", selectedScopeId === ALL_GLIDERS_ID ? "📊 Statistik · Alle Schirme" : "📊 " + getGliderName(selectedScopeId));
+      set("lbStCount", String(st.count));
+      set("lbStDur", fmtHoursMin(st.totalDurSec));
+      set("lbStMaxDur", st.count > 0 ? fmtHoursMin(st.maxDurSec) : "—");
+      set("lbStDist", st.totalDistKm.toFixed(1) + " km");
+      set("lbStMaxDist", st.count > 0 ? st.maxDistKm.toFixed(1) + " km" : "—");
+      set("lbStAvgSpd", st.avgSpeedKmh != null ? st.avgSpeedKmh.toFixed(1) + " km/h" : "—");
+      set("lbStMinAlt", st.minAltM != null ? fmtAlt(st.minAltM) + " m" : "—");
+      set("lbStMaxAlt", st.maxAltM != null ? fmtAlt(st.maxAltM) + " m" : "—");
+      if (st.varioMinMs != null && st.varioMaxMs != null) {
+        set("lbStVario", st.varioMinMs.toFixed(1) + " / +" + Math.max(0, st.varioMaxMs).toFixed(1));
+      } else {
+        set("lbStVario", "—");
+      }
+      set("lbStFirst", fmtDateCH(st.firstTs));
+      set("lbStLast", fmtDateCH(st.lastTs));
+
+      // 4. Flight List
+      const flights = getFilteredFlights(selectedScopeId);
+      set("lbListCountPill", flights.length + (flights.length === 1 ? " Flug" : " Flüge"));
+      const listEl = document.getElementById("lbFlightList");
+      if (listEl) {
+        if (flights.length === 0) {
+          listEl.innerHTML = '<div class="lb-empty">Noch keine Flüge für diesen Schirm.<br>Start &amp; Landung werden automatisch erkannt – oder importiere eine <strong>.IGC</strong>-Datei.</div>';
+        } else {
+          listEl.innerHTML = flights.map((f) => {
+            const isExp = expandedFlightId === f.id;
+            const srcLabel = f.source === "auto" ? "AUTO" : (f.source === "igc" ? "IGC" : "MANUELL");
+            const timeRange = fmtTimeCH(f.startTs) + " → " + fmtTimeCH(f.endTs);
+            const altStr = f.maxAltM != null ? "Max " + fmtAlt(f.maxAltM) + " m" : "Höhe —";
+            let detailHtml = "";
+            if (isExp) {
+              const opts = lbState.gliders.map((g) =>
+                '<option value="' + escHtml(g.id) + '"' + (g.id === f.gliderId ? " selected" : "") + ">" + escHtml(g.name) + "</option>"
+              ).join("");
+              const delCls = confirmDeleteFlightId === f.id ? "lb-det-btn del confirm" : "lb-det-btn del";
+              const delTxt = confirmDeleteFlightId === f.id ? "✓ Löschen?" : "🗑️ Löschen";
+              detailHtml =
+                '<div class="lb-flight-detail">' +
+                  '<div class="lb-detail-row">' +
+                    '<span style="font-size:11px;color:#94a3b8;flex:0 0 auto;">Schirm:</span>' +
+                    '<select class="lb-select" data-flight-glider="' + escHtml(f.id) + '">' + opts + "</select>" +
+                  "</div>" +
+                  '<div class="lb-detail-row">' +
+                    '<input type="text" class="lb-input" style="padding:6px 8px;font-size:12px;" data-flight-note="' + escHtml(f.id) + '" placeholder="Kurze Notiz (Startplatz, Bedingungen…)" value="' + escHtml(f.note || "") + '">' +
+                    '<button type="button" class="lb-mini-link" data-flight-savenote="' + escHtml(f.id) + '">💾</button>' +
+                  "</div>" +
+                  '<div class="lb-detail-btns">' +
+                    '<button type="button" class="lb-det-btn map" data-flight-map="' + escHtml(f.id) + '">' + (previewedFlightId === f.id ? "🗺️ Ausblenden" : "🗺️ Karte") + "</button>" +
+                    '<button type="button" class="lb-det-btn igc" data-flight-igc="' + escHtml(f.id) + '">⬇️ .IGC</button>' +
+                    '<button type="button" class="' + delCls + '" data-flight-del="' + escHtml(f.id) + '">' + delTxt + "</button>" +
+                  "</div>" +
+                "</div>";
+            }
+            return (
+              '<div class="lb-flight-card' + (isExp ? " expanded" : "") + '" data-fid="' + escHtml(f.id) + '">' +
+                '<div class="lb-flight-head" data-flight-toggle="' + escHtml(f.id) + '">' +
+                  '<div class="lb-flight-left">' +
+                    '<div class="lb-flight-date">' +
+                      "<span>" + fmtDateCH(f.startTs) + "</span>" +
+                      '<span class="lb-flight-glider-tag">' + escHtml(getGliderName(f.gliderId)) + "</span>" +
+                      '<span class="lb-flight-src">' + srcLabel + "</span>" +
+                    "</div>" +
+                    '<div class="lb-flight-meta">' + timeRange + " · " + altStr + "</div>" +
+                  "</div>" +
+                  '<div class="lb-flight-right">' +
+                    '<div class="lb-flight-dur">' + fmtHoursMin(f.durSec) + "</div>" +
+                    '<div class="lb-flight-dist">' + Number(f.distKm || 0).toFixed(1) + " km</div>" +
+                  "</div>" +
+                "</div>" +
+                (f.note && !isExp ? '<div class="lb-flight-note-preview">„' + escHtml(f.note) + "“</div>" : "") +
+                detailHtml +
+              "</div>"
+            );
+          }).join("");
+
+          // Wire list interactions
+          listEl.querySelectorAll("[data-flight-toggle]").forEach((el) => {
+            el.onclick = () => {
+              const fid = el.getAttribute("data-flight-toggle");
+              expandedFlightId = (expandedFlightId === fid) ? null : fid;
+              confirmDeleteFlightId = null;
+              renderLogbookSheet();
+            };
+          });
+          listEl.querySelectorAll("[data-flight-glider]").forEach((sel) => {
+            sel.onchange = () => {
+              const fid = sel.getAttribute("data-flight-glider");
+              const fl = lbState.flights.find((x) => x.id === fid);
+              if (fl) {
+                fl.gliderId = sel.value;
+                saveLogbook();
+                refreshLogbookSummary();
+                renderLogbookSheet();
+                showToast("🪂 Schirm geändert → " + getGliderName(sel.value));
+              }
+            };
+          });
+          listEl.querySelectorAll("[data-flight-savenote]").forEach((btn) => {
+            btn.onclick = () => {
+              const fid = btn.getAttribute("data-flight-savenote");
+              const inp = listEl.querySelector('[data-flight-note="' + fid + '"]');
+              const fl = lbState.flights.find((x) => x.id === fid);
+              if (fl && inp) {
+                fl.note = inp.value.trim();
+                saveLogbook();
+                renderLogbookSheet();
+                showToast("💾 Notiz gespeichert");
+              }
+            };
+          });
+          listEl.querySelectorAll("[data-flight-map]").forEach((btn) => {
+            btn.onclick = () => {
+              const fid = btn.getAttribute("data-flight-map");
+              if (previewedFlightId === fid) {
+                clearLogbookPreview();
+                renderLogbookSheet();
+                showToast("Track ausgeblendet");
+                return;
+              }
+              const fl = lbState.flights.find((x) => x.id === fid);
+              if (fl) showFlightOnMap(fl);
+            };
+          });
+          listEl.querySelectorAll("[data-flight-igc]").forEach((btn) => {
+            btn.onclick = () => {
+              const fid = btn.getAttribute("data-flight-igc");
+              const fl = lbState.flights.find((x) => x.id === fid);
+              if (fl) exportFlightAsIgc(fl);
+            };
+          });
+          listEl.querySelectorAll("[data-flight-del]").forEach((btn) => {
+            btn.onclick = () => {
+              const fid = btn.getAttribute("data-flight-del");
+              if (confirmDeleteFlightId !== fid) {
+                confirmDeleteFlightId = fid;
+                renderLogbookSheet();
+                return;
+              }
+              if (previewedFlightId === fid) clearLogbookPreview();
+              lbState.flights = lbState.flights.filter((x) => x.id !== fid);
+              expandedFlightId = null;
+              confirmDeleteFlightId = null;
+              saveLogbook();
+              refreshLogbookSummary();
+              renderLogbookSheet();
+              showToast("🗑️ Flug gelöscht");
+            };
+          });
+        }
+      }
+      syncInAirIndicators();
+    }
+    window.__renderLogbookSheet = renderLogbookSheet;
+
+    function openGliderEditor(mode) {
+      editorMode = mode;
+      const ed = document.getElementById("lbGliderEditor");
+      const inp = document.getElementById("lbGliderNameInput");
+      if (!ed || !inp) return;
+      inp.value = mode === "rename" ? getGliderName(selectedScopeId) : "";
+      inp.placeholder = mode === "rename" ? "Neuer Name für Schirm" : "Neuer Schirm (z.B. Ozone Lyght MS)";
+      ed.classList.add("open");
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function closeGliderEditor() {
+      editorMode = null;
+      const ed = document.getElementById("lbGliderEditor");
+      if (ed) ed.classList.remove("open");
+    }
+
+    // Wire static Logbook Sheet buttons
+    const btnOpenLb = document.getElementById("btnOpenLogbook");
+    if (btnOpenLb) btnOpenLb.onclick = () => {
+      const lbSheet = document.getElementById("logbookSheet");
+      if (lbSheet) openSheet(lbSheet);
+    };
+
+    const btnEditG = document.getElementById("btnLbEditGlider");
+    if (btnEditG) btnEditG.onclick = () => {
+      if (selectedScopeId !== ALL_GLIDERS_ID) openGliderEditor("rename");
+    };
+
+    const btnDelG = document.getElementById("btnLbDelGlider");
+    if (btnDelG) btnDelG.onclick = () => {
+      if (selectedScopeId === ALL_GLIDERS_ID || lbState.gliders.length <= 1) return;
+      if (!confirmDeleteGlider) {
+        confirmDeleteGlider = true;
+        renderLogbookSheet();
+        return;
+      }
+      const delId = selectedScopeId;
+      const fallback = lbState.gliders.find((g) => g.id !== delId);
+      if (!fallback) return;
+      // Reassign orphaned flights to fallback glider so no flight data is ever lost
+      for (const f of lbState.flights) {
+        if (f.gliderId === delId) f.gliderId = fallback.id;
+      }
+      lbState.gliders = lbState.gliders.filter((g) => g.id !== delId);
+      lbState.activeGliderId = fallback.id;
+      selectedScopeId = fallback.id;
+      confirmDeleteGlider = false;
+      saveLogbook();
+      refreshLogbookSummary();
+      renderLogbookSheet();
+      showToast("🗑️ Schirm entfernt");
+    };
+
+    const btnSaveG = document.getElementById("btnLbGliderSave");
+    if (btnSaveG) btnSaveG.onclick = () => {
+      const inp = document.getElementById("lbGliderNameInput");
+      const name = (inp ? inp.value : "").trim();
+      if (!name) { showToast("Bitte einen Schirmnamen eingeben"); return; }
+      if (editorMode === "add") {
+        const g = { id: uid("g"), name, createdAt: Date.now() };
+        lbState.gliders.push(g);
+        lbState.activeGliderId = g.id;
+        selectedScopeId = g.id;
+        showToast("🪂 Schirm hinzugefügt: " + name);
+      } else if (editorMode === "rename" && selectedScopeId !== ALL_GLIDERS_ID) {
+        const g = lbState.gliders.find((x) => x.id === selectedScopeId);
+        if (g) g.name = name;
+        showToast("✓ Schirm umbenannt: " + name);
+      }
+      closeGliderEditor();
+      saveLogbook();
+      refreshLogbookSummary();
+      renderLogbookSheet();
+    };
+
+    const btnCancelG = document.getElementById("btnLbGliderCancel");
+    if (btnCancelG) btnCancelG.onclick = closeGliderEditor;
+
+    // Manual 1-Tap Save Current Flight
+    const btnSaveNow = document.getElementById("btnLbSaveNow");
+    if (btnSaveNow) btnSaveNow.onclick = () => {
+      const pts = detector.inAir && detector.activePts.length >= 2
+        ? detector.activePts.slice()
+        : (liveTrackPts.length >= 2 ? liveTrackPts.slice() : []);
+      if (pts.length < 2) {
+        showToast("Noch kein aufgezeichneter Flugweg vorhanden");
+        return;
+      }
+      const targetGliderId = selectedScopeId !== ALL_GLIDERS_ID ? selectedScopeId : lbState.activeGliderId;
+      const saved = addFlightRecord(pts, { gliderId: targetGliderId, source: "manual" });
+      if (detector.inAir) {
+        detector.inAir = false;
+        detector.idleSinceTs = null;
+        detector.idleRefAlt = null;
+        detector.activePts = [];
+        syncInAirIndicators();
+      }
+      renderLogbookSheet();
+      showToast("💾 Flug gespeichert (" + fmtHoursMin(saved.durSec) + " · " + saved.distKm.toFixed(1) + " km)");
+    };
+
+    // On-Device .IGC Import
+    const igcInput = document.getElementById("igcFileInput");
+    const btnImport = document.getElementById("btnLbImportIgc");
+    if (btnImport && igcInput) {
+      btnImport.onclick = () => { igcInput.value = ""; igcInput.click(); };
+      igcInput.onchange = (e) => {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = parseIgcString(String(reader.result || ""));
+          if (!parsed.pts || parsed.pts.length < 2) {
+            showToast("⚠️ Keine gültigen IGC B-Records gefunden");
+            return;
+          }
+          const targetGliderId = selectedScopeId !== ALL_GLIDERS_ID ? selectedScopeId : lbState.activeGliderId;
+          const saved = addFlightRecord(parsed.pts, {
+            gliderId: targetGliderId,
+            source: "igc",
+            note: parsed.gliderType ? "IGC: " + parsed.gliderType : ""
+          });
+          renderLogbookSheet();
+          showToast("📂 IGC importiert (" + fmtHoursMin(saved.durSec) + " · " + saved.distKm.toFixed(1) + " km)");
+        };
+        reader.readAsText(file);
+      };
+    }
+
+    // Expose clean API for verification & debugging
+    window.__logbook = {
+      getState: () => JSON.parse(JSON.stringify(lbState)),
+      getStats: (scopeId) => computeGliderStats(scopeId || selectedScopeId),
+      getDetectorState: () => ({
+        inAir: detector.inAir,
+        activePts: detector.activePts.length,
+        preBuffer: detector.preBuffer.length,
+        takeoffCandSince: detector.takeoffCandSince,
+        idleSinceTs: detector.idleSinceTs
+      }),
+      parseIgc: parseIgcString,
+      importIgcText: (text, gliderId) => {
+        const parsed = parseIgcString(text);
+        if (!parsed.pts || parsed.pts.length < 2) return null;
+        return addFlightRecord(parsed.pts, {
+          gliderId: gliderId || lbState.activeGliderId,
+          source: "igc",
+          note: parsed.gliderType ? "IGC: " + parsed.gliderType : ""
+        });
+      },
+      buildIgcForFlight: (flightId) => {
+        const fl = lbState.flights.find((x) => x.id === flightId);
+        return fl ? buildIgcString(fl.track, getGliderName(fl.gliderId)) : "";
+      },
+      addGlider: (name) => {
+        const g = { id: uid("g"), name, createdAt: Date.now() };
+        lbState.gliders.push(g);
+        lbState.activeGliderId = g.id;
+        selectedScopeId = g.id;
+        saveLogbook();
+        refreshLogbookSummary();
+        return g;
+      },
+      setActiveGlider: (gid) => {
+        if (!lbState.gliders.some((g) => g.id === gid)) return false;
+        lbState.activeGliderId = gid;
+        selectedScopeId = gid;
+        saveLogbook();
+        refreshLogbookSummary();
+        return true;
+      }
+    };
+
+    refreshLogbookSummary();
+  })();
+
+  // ===== v4.2.0 OFFLINE PWA SERVICE WORKER & STATUS =====
   (function initOfflinePwaV410() {
     const badge = document.getElementById("offlineBadge");
     let swReady = false;
