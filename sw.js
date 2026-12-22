@@ -1,6 +1,6 @@
-// Flugkarte iPhone v4.2.0 — Offline PWA Service Worker
-const CORE_CACHE = "flugkarte-core-v420";
-const TILE_CACHE = "flugkarte-tiles-v420";
+// Flugkarte iPhone v4.2.1 — Offline PWA Service Worker
+const CORE_CACHE = "flugkarte-core-v421";
+const TILE_CACHE = "flugkarte-tiles-v421";
 const MAX_TILES = 500;
 
 const PRECACHE_URLS = [

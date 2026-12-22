@@ -1,7 +1,7 @@
 {
-  "name": "Flugkarte – Minimalist Flight Map",
-  "short_name": "Flugkarte",
-  "description": "Minimalistische iPhone-Flugkarte mit Schweizer Lufträumen, DABS, BAZL-Seilen, kk7-Thermik, FLARM/Buddies und Offline-Notruf.",
+  "name": "InFlight",
+  "short_name": "InFlight",
+  "description": "Minimalist offline-capable Swiss paragliding flight map with live airspaces, DABS, MeteoSchweiz wind, FLARM/FANET & automatic flight logbook.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
