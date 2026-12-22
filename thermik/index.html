@@ -340,6 +340,7 @@ function bearingDeg(a, b){
 /* ================= v6: Swiss-Style 17 Swiss Regions + Honest Thermal Physics + 5-Day Multi-Model ================= */
 var WX_KEY = "thermikIphone.wx.v6";
 var REFRESH_MS = 5 * 60 * 60 * 1000; // 5 Stunden
+var LIVE_REFRESH_MS = 5 * 60 * 1000; // 5 Minuten Live-Stationen
 
 var REGIONS = [
   { id:"bo_int", name:"Interlaken / Grindelwald / Lauterbrunnen", short:"Interlaken", lat:46.66, lon:7.93, elev:1600, foehn:"S",
@@ -430,6 +431,7 @@ function degToDir(d){
 function refreshWeather(force){ ensureWeather(!!force); }
 function windArrow(deg){ if (deg == null || !isFinite(deg)) return "·"; return '<span class="w-arrow" style="transform:rotate(' + Math.round((Number(deg) + 180) % 360) + 'deg)">↑</span>'; }
 function isCacheStale(ts){ return !ts || (Date.now() - ts) > REFRESH_MS; }
+function isLiveStale(ts){ return !ts || (Date.now() - ts) > LIVE_REFRESH_MS; }
 
 function fetchAllRegions(){
   var lats = REGIONS.map(function(r){ return r.lat; }).join(",");
@@ -958,24 +960,24 @@ var MAP = { W: 360, H: 214, pad: 10 };
 })();
 function proj(lat, lon){ return [MAP.ox + (lon - MAP.lon0) * MAP.kx * MAP.s, MAP.oy + (MAP.lat1 - lat) * MAP.s]; }
 var MAP_LBL = {
-  // [text, dx, dy, anchor] relative to the region dot; tuned by overlap check for the 390 px iPhone
-  bo_int: ["Interlaken", -13, -14, "end"],
-  bo_mei: ["Meiringen", 13, 19, "start"],
-  bo_kan: ["Kandersteg", -25, 15, "end"],
-  emmental: ["Emmental", -4, -17, "end"],
-  zs_luz: ["Luzern", 0, -16, "middle"],
-  zs_eng: ["Engelberg", 14, 3.5, "start"],
-  vs_ob: ["Oberwallis", 13, 16, "start"],
-  vs_un: ["Unterwallis", -15, 3.5, "end"],
-  gr_sur: ["Surselva", 13, 15, "start"],
-  gr_eng: ["Engadin", 15, 3.5, "start"],
-  ju_w: ["Jura W", -15, 3.5, "end"],
-  ju_o: ["Jura O", 0, -16, "middle"],
-  os_alp: ["Alpstein", 0, -16, "middle"],
-  os_gl: ["Glarus", 15, 4, "start"],
-  ti_n: ["TI Nord", 15, 3.5, "start"],
-  ti_s: ["TI S\u00fcd", 15, 3.5, "start"],
-  ws_mol: ["Westschweiz", -13, -14, "end"]
+  // [text, dx, dy, anchor] relative to the region dot; overlap-verified for 393 px iPhone
+  bo_int: ["Interlaken", -11, -7, "end"],
+  bo_mei: ["Meiringen", 0, 19, "middle"],
+  bo_kan: ["Kandersteg", -11, 14, "end"],
+  emmental: ["Emmental", -12, -2, "end"],
+  zs_luz: ["Luzern", 0, -13, "middle"],
+  zs_eng: ["Engelberg", 9, -6, "start"],
+  vs_ob: ["Oberwallis", 0, 19, "middle"],
+  vs_un: ["Unterwallis", -11, 4, "end"],
+  gr_sur: ["Surselva", 0, 19, "middle"],
+  gr_eng: ["Engadin", 11, 3, "start"],
+  ju_w: ["Jura W", -11, 3, "end"],
+  ju_o: ["Jura O", 0, -13, "middle"],
+  os_alp: ["Alpstein", 0, -13, "middle"],
+  os_gl: ["Glarus", 11, 3, "start"],
+  ti_n: ["TI Nord", 11, 3, "start"],
+  ti_s: ["TI S\u00fcd", 11, 3, "start"],
+  ws_mol: ["Westschweiz", -11, -10, "end"]
 };
 var PEAK_LIST = [
   { code:"JUN", label:"Jungfraujoch", reg:"bo_int" },
@@ -1000,9 +1002,9 @@ function renderLiveBriefing(){
   if (tsEl) {
     if (lf.refTs) {
       var d = new Date(lf.refTs);
-      tsEl.textContent = "MeteoSchweiz " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + " (10-Min)";
+      tsEl.textContent = "MeteoSchweiz " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + " · Live alle 5 Min";
     } else {
-      tsEl.textContent = stList.length ? "MeteoSchweiz Live" : "Lade MeteoSchweiz…";
+      tsEl.textContent = stList.length ? "MeteoSchweiz · Live alle 5 Min" : "Lade MeteoSchweiz…";
     }
   }
 
@@ -1044,8 +1046,12 @@ function renderLiveBriefing(){
     var peakS = peakSt ? (peakSt.name.split(" /")[0] + (peakSt.gust != null ? " · B " + Math.round(peakSt.gust) : "")) : "10-Min Messung";
     var sunVals = Object.keys(WX.cache.msSun || {}).map(function(k){ return WX.cache.msSun[k]; });
     var sunnyCnt = sunVals.filter(function(v){ return v >= 5; }).length;
-    var sunPct = sunVals.length ? Math.round(sunnyCnt / sunVals.length * 100) + " %" : "–";
-    var sunSub = sunVals.length ? (sunnyCnt + "/" + sunVals.length + " sonnig") : "10-Min Messung";
+    var sunRatio = sunVals.length ? Math.round(sunnyCnt / sunVals.length * 100) : null;
+    var refDate = lf.refTs ? new Date(lf.refTs) : new Date();
+    var refHr = refDate.getHours(), refMo = refDate.getMonth();
+    var isNight = (refMo >= 10 || refMo <= 1) ? (refHr < 8 || refHr >= 17) : (refMo >= 4 && refMo <= 7) ? (refHr < 6 || refHr >= 21) : (refHr < 7 || refHr >= 19);
+    var sunPct = sunRatio == null ? "–" : (sunRatio === 0 && isNight ? "Nacht / 0 %" : (sunRatio + " %"));
+    var sunSub = !sunVals.length ? "10-Min Messung" : (sunnyCnt === 0 ? ("0 von " + sunVals.length + " Stationen") : (sunnyCnt + "/" + sunVals.length + " sonnig"));
 
     kEl.innerHTML =
       '<div class="ms-kpi"><div class="mk-lbl">0°-Grenze Live</div><div class="v">' + esc(zeroTxt) + '</div><div class="s">' + esc(lapseTxt) + '</div></div>' +
@@ -1094,7 +1100,7 @@ function renderMap(){
     var labels = "";
     dots.forEach(function(o){
       var L = MAP_LBL[o.reg.id]; if (!L) return;
-      labels += '<text x="' + (o.x + L[1]).toFixed(1) + '" y="' + (o.y + L[2]).toFixed(1) + '" text-anchor="' + L[3] + '" font-size="9.5" font-weight="700" fill="#eef4fb" stroke="#070b12" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + esc(L[0]) + '</text>';
+      labels += '<text x="' + (o.x + L[1]).toFixed(1) + '" y="' + (o.y + L[2]).toFixed(1) + '" text-anchor="' + L[3] + '" font-size="8.2" font-weight="700" fill="#eef4fb" stroke="#070b12" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + esc(L[0]) + '</text>';
     });
     dots.forEach(function(o){
       var reg = o.reg, sm = sums[reg.id];
@@ -1103,9 +1109,9 @@ function renderMap(){
       var val = sm ? fmt(sm.maxClimb, 1) : "–";
       out += '<g class="rg" data-reg="' + reg.id + '" style="cursor:pointer">' +
         '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="19" fill="transparent"/>' +
-        (sel ? '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="14.5" fill="none" stroke="#fff" stroke-width="1.6"/>' : '') +
-        '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="11" fill="' + col + '" stroke="rgba(255,255,255,.75)" stroke-width="1.2" filter="url(#glow)"/>' +
-        '<text x="' + o.x.toFixed(1) + '" y="' + (o.y + 3.2).toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="800" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + val + '</text>' +
+        (sel ? '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="12.5" fill="none" stroke="#fff" stroke-width="1.5"/>' : '') +
+        '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="9.2" fill="' + col + '" stroke="rgba(255,255,255,.78)" stroke-width="1.15" filter="url(#glow)"/>' +
+        '<text x="' + o.x.toFixed(1) + '" y="' + (o.y + 3.2).toFixed(1) + '" text-anchor="middle" font-size="7.8" font-weight="800" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + val + '</text>' +
         '</g>';
     });
     svg.innerHTML = out + labels;
@@ -1393,7 +1399,7 @@ function renderWindAndGradMatrix(rows){
 /* ---------- Live wind: MeteoSchweiz Open Data 10-Min ---------- */
 
 function refreshLive(force){
-  if (!force && APP.live.stations.length && WX.cache.msQff && !isCacheStale(APP.live.ts)) return Promise.resolve();
+  if (!force && APP.live.stations.length && WX.cache.msQff && !isLiveStale(APP.live.ts)) return Promise.resolve();
   APP.liveLoading = true;
   return fetchMeteoSwissSuite().then(function(res){
     var ms = (res && res.wind ? res.wind : (WX.cache.wind || [])).map(function(s){
@@ -1637,8 +1643,8 @@ function ensureWeather(force){
 }
 function refreshWeather(force){ ensureWeather(!!force); }
 $("btnWxRefresh").onclick = function(){ ensureWeather(true); };
-setInterval(function(){ ensureWeather(false); updateWxMeta(); }, 5 * 60 * 1000); // prüft alle 5 min, lädt nur wenn 5h-Cache abgelaufen
-document.addEventListener("visibilitychange", function(){ if (!document.hidden) { ensureWeather(false); } });
+setInterval(function(){ if (document.hidden) return; refreshLive(true); ensureWeather(false); updateWxMeta(); }, LIVE_REFRESH_MS); // Live-Stationen alle 5 Min (pausiert im Hintergrund)
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) { if (isLiveStale(APP.live.ts)) refreshLive(true); ensureWeather(false); } });
 window.addEventListener("resize", function(){ if (APP.view === "detail" && APP.seg === "prog") drawMeteo(METEO_ROWS); });
 
 
