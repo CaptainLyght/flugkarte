@@ -150,6 +150,37 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 #kurzWrap{margin:0 0 8px}
 #kurzWrap:empty{display:none}
 .shv-link{color:#7dd3fc}
+
+/* v2.0.0 Live MeteoSchweiz Briefing, Map Layer Pills & Gipfel Strip */
+.ms-brief{background:linear-gradient(180deg,rgba(16,24,36,.96),rgba(10,16,26,.96));border:1px solid var(--line2);border-radius:18px;padding:12px 13px;margin-bottom:10px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.ms-bhdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ms-bhdr h2{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.1px;display:flex;align-items:center;gap:6px}
+.ms-ts{font-size:10.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ms-foehn-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:5px}
+.ms-foehn-val{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.ms-fbar{position:relative;height:8px;border-radius:999px;background:linear-gradient(90deg,#ef4444 0%,#f59e0b 24%,#22c55e 42%,#22c55e 58%,#f59e0b 76%,#ef4444 100%);margin:4px 0 3px;overflow:visible}
+.ms-fbar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:rgba(255,255,255,.55)}
+.ms-fbar .mk{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#fff;border:2.5px solid #070b12;box-shadow:0 0 0 1.5px rgba(255,255,255,.7);transform:translate(-50%,-50%);transition:left .35s ease}
+.ms-fscale{display:flex;justify-content:space-between;font-size:9.5px;color:var(--mut);margin-bottom:8px}
+.ms-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.ms-kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:7px 8px;min-width:0}
+.ms-kpi .mk-lbl{font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-kpi .v{font-size:13px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ms-kpi .s{font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-peaks{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 1px}
+.ms-peaks::-webkit-scrollbar{display:none}
+.ms-pk{flex:none;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:11px;padding:6px 9px;text-align:left;min-width:104px}
+.ms-pk:active{background:rgba(56,189,248,.14);border-color:var(--acc)}
+.ms-pk .pn{font-size:11px;font-weight:700;color:var(--txt);white-space:nowrap}
+.ms-pk .pa{font-size:9.5px;color:var(--mut)}
+.ms-pk .pw{font-size:12px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ms-pk .pt{font-size:10px;color:var(--mut);font-variant-numeric:tabular-nums}
+.map-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 0 8px}
+.map-modes button{padding:7px 4px;border-radius:9px;font-size:11.5px;font-weight:700;color:var(--mut);transition:background .15s,color .15s}
+.map-modes button.on{background:rgba(56,189,248,.22);color:#e0f2fe;box-shadow:0 0 0 1px rgba(56,189,248,.45) inset}
+.live-filters{display:flex;gap:6px;margin-bottom:8px}
+.live-filters button{flex:1;padding:7px 6px;border-radius:10px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--mut)}
+.live-filters button.on{background:rgba(56,189,248,.2);border-color:var(--acc);color:#e0f2fe}
 </style>
 </head>
 <body>
@@ -168,11 +199,29 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 <main>
   <!-- ================= OVERVIEW ================= -->
   <section id="viewOverview">
+    <div class="ms-brief" id="msBriefCard">
+      <div class="ms-bhdr">
+        <h2>🇨🇭 Schweizer Flugwetter Live</h2>
+        <span class="ms-ts" id="msBriefTs">Lade MeteoSchweiz…</span>
+      </div>
+      <div id="msFoehnLive"></div>
+      <div class="ms-kpis" id="msLiveKpis">
+        <div class="ms-kpi"><div class="mk-lbl">0°-Grenze Live</div><div class="v">–</div><div class="s">MeteoSchweiz</div></div>
+        <div class="ms-kpi"><div class="mk-lbl">Gipfelwind</div><div class="v">–</div><div class="s">10-Min Messung</div></div>
+        <div class="ms-kpi"><div class="mk-lbl">Sonne CH Live</div><div class="v">–</div><div class="s">Stationen</div></div>
+      </div>
+      <div class="ms-peaks" id="msPeaksStrip"></div>
+    </div>
+
     <div class="card">
       <h2>Schweiz · 17 Flugregionen <small id="mapDayLbl"></small></h2>
-      <div style="margin:-4px 0 8px"><a class="shv-link" href="https://www.shv-fsvl.ch/sicherheit/wetter/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;border:1px solid rgba(56,189,248,.5);text-decoration:none">🪂 SHV Flugwetter ↗</a></div>
+      <div class="map-modes" id="mapModes">
+        <button type="button" data-layer="thermik" class="on">☀️ Thermik</button>
+        <button type="button" data-layer="wind">💨 Live-Wind</button>
+        <button type="button" data-layer="temp">🌡️ Live-Temp</button>
+      </div>
       <svg id="chMap" viewBox="0 0 360 214" role="img" aria-label="Schweizer Flugregionen"></svg>
-      <div class="legend">
+      <div class="legend" id="mapLegend">
         <span><i style="background:#22c55e"></i>Top XC</span>
         <span><i style="background:#f59e0b"></i>Thermik</span>
         <span><i style="background:#3b82f6"></i>Abgleiter</span>
@@ -183,7 +232,7 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
       <h2>Regionen-Ranking <small id="rankDayLbl">beste → schwächste</small></h2>
       <div class="rank" id="rankList"></div>
     </div>
-    <p class="foot">Daten: Open-Meteo (ICON · ECMWF · GFS, 5 Tage) · MeteoSwiss Live-Wind (155 Stationen) · winds.mobi (Holfuy, SLF/IMIS, Pioupiou, Windline). Thermik-Physik 1:1 aus Gleitschirm-Cockpit v6: ohne Sonne/bei Bedeckung strikt 0.0 m/s. Auto-Aktualisierung alle 5 h. Nur zur Planung – DABS/NOTAM, Briefing und eigene Einschätzung bleiben massgebend.</p>
+    <p class="foot">Daten: © MeteoSchweiz Open Data · Open-Meteo · MET Norway — Alle Angaben ohne Gewähr. Nur zur Flugplanung; DABS/NOTAM, offizielles Briefing und eigene Einschätzung bleiben massgebend.</p>
   </section>
 
   <!-- ================= DETAIL ================= -->
@@ -245,7 +294,8 @@ th.lvl,td.lvl{position:sticky;left:0;text-align:left;background:#0b131d;font-wei
 
     <div data-pane="live" class="hidden">
       <div class="card">
-        <h2>Live-Wind-Stationen <small id="liveInfo"></small></h2>
+        <h2>MeteoSchweiz Live-Stationen <small id="liveInfo"></small></h2>
+        <div class="live-filters" id="liveFilters"><button type="button" data-lf="reg" class="on">Region</button><button type="button" data-lf="peaks">Gipfel &gt;1400 m</button><button type="button" data-lf="all">Alle CH</button></div>
         <div id="liveList"></div>
         <button class="more hidden" id="btnMoreLive">Mehr Stationen anzeigen</button>
       </div>
@@ -287,7 +337,7 @@ function bearingDeg(a, b){
   return (Math.atan2(y, x) / r + 360) % 360;
 }
 
-/* ================= v6: Burnair-Style 17 Swiss Regions + Honest Thermal Physics + 5-Day Multi-Model ================= */
+/* ================= v6: Swiss-Style 17 Swiss Regions + Honest Thermal Physics + 5-Day Multi-Model ================= */
 var WX_KEY = "thermikIphone.wx.v6";
 var REFRESH_MS = 5 * 60 * 60 * 1000; // 5 Stunden
 
@@ -399,7 +449,7 @@ function fetchAllRegions(){
   ].join(",");
   var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lats + "&longitude=" + lons + "&hourly=" + hourly + "&forecast_days=5&timezone=Europe%2FZurich";
   return fetch(url).then(function(r){
-    if (r.status === 429) throw new Error("Open-Meteo Tageslimit (429) – bitte später erneut aktualisieren");
+    if (r.status === 429) throw new Error("OM_429");
     if (!r.ok) throw new Error("Open-Meteo HTTP " + r.status);
     return r.json();
   }).then(function(arr){
@@ -407,6 +457,128 @@ function fetchAllRegions(){
     var map = {};
     REGIONS.forEach(function(reg, i){ if (list[i] && list[i].hourly) map[reg.id] = list[i]; });
     WX.cache.regions = map;
+    WX.cache.source = "open-meteo";
+    WX.cache.ts = Date.now();
+    WX.lastErr = "";
+    saveWxCache();
+    return map;
+  }).catch(function(err){
+    return fetchMetNoFallback(err);
+  });
+}
+
+/* Automatic MET Norway Locationforecast 2.0 Fallback (CC-BY 4.0, CORS *) when Open-Meteo is rate-limited */
+function fetchMetNoFallback(origErr){
+  var liveProf = computeLiveAlpineProfile();
+  var liveLapse = (liveProf && liveProf.lapse != null) ? liveProf.lapse : 0.62;
+  function toZurichIso(utcStr){
+    var d = new Date(utcStr);
+    var p = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" }).format(d);
+    return p.replace(" ", "T");
+  }
+  function convertMetNo(j, reg){
+    var ts = (j && j.properties && j.properties.timeseries) || [];
+    if (!ts.length) return null;
+    // Build 5-day hourly timeline (120 hours from today 00:00 Zurich)
+    var nowZ = toZurichIso(new Date().toISOString()).slice(0, 10);
+    var day0 = new Date(nowZ + "T00:00:00Z");
+    var byHour = {};
+    ts.forEach(function(entry){
+      var iso = toZurichIso(entry.time).slice(0, 13);
+      if (!byHour[iso]) byHour[iso] = entry;
+    });
+    var keys = [
+      "time","temperature_2m","dew_point_2m","pressure_msl","precipitation","precipitation_probability",
+      "cloud_cover","cloud_cover_low","cloud_cover_mid","cloud_cover_high",
+      "shortwave_radiation","direct_radiation","sunshine_duration","boundary_layer_height","cape",
+      "wind_speed_10m","wind_direction_10m","wind_gusts_10m",
+      "wind_speed_80m","wind_direction_80m","wind_speed_120m","wind_direction_120m","wind_speed_180m","wind_direction_180m",
+      "wind_speed_900hPa","wind_direction_900hPa","temperature_900hPa",
+      "wind_speed_850hPa","wind_direction_850hPa","temperature_850hPa",
+      "wind_speed_800hPa","wind_direction_800hPa","temperature_800hPa",
+      "wind_speed_750hPa","wind_direction_750hPa","temperature_750hPa",
+      "wind_speed_700hPa","wind_direction_700hPa","temperature_700hPa",
+      "wind_speed_600hPa","wind_direction_600hPa","temperature_600hPa"
+    ];
+    var h = {}; keys.forEach(function(k){ h[k] = []; });
+    var lastEntry = ts[0];
+    var doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+    var decl = -23.44 * Math.cos((360 / 365) * (doy + 10) * Math.PI / 180) * Math.PI / 180;
+    var latR = reg.lat * Math.PI / 180;
+
+    for (var hi = 0; hi < 120; hi++) {
+      var dt = new Date(day0.getTime() + hi * 3600000);
+      var y = dt.getUTCFullYear(), mo = String(dt.getUTCMonth() + 1).padStart(2, "0"), da = String(dt.getUTCDate()).padStart(2, "0"), hr = dt.getUTCHours();
+      var isoHr = y + "-" + mo + "-" + da + "T" + String(hr).padStart(2, "0");
+      var e = byHour[isoHr] || lastEntry;
+      if (byHour[isoHr]) lastEntry = e;
+      var det = (e.data && e.data.instant && e.data.instant.details) || {};
+      var n1 = (e.data && (e.data.next_1_hours || e.data.next_6_hours) && (e.data.next_1_hours || e.data.next_6_hours).details) || {};
+      var t2 = det.air_temperature != null ? det.air_temperature : 4;
+      var rh = det.relative_humidity != null ? det.relative_humidity : 70;
+      var td2 = t2 - ((100 - rh) / 5);
+      var pmsl = det.air_pressure_at_sea_level != null ? det.air_pressure_at_sea_level : 1013;
+      var cc = det.cloud_area_fraction != null ? det.cloud_area_fraction : 50;
+      var ccl = det.cloud_area_fraction_low != null ? det.cloud_area_fraction_low : cc * 0.5;
+      var ccm = det.cloud_area_fraction_medium != null ? det.cloud_area_fraction_medium : cc * 0.3;
+      var cch = det.cloud_area_fraction_high != null ? det.cloud_area_fraction_high : cc * 0.2;
+      var precip = n1.precipitation_amount != null ? n1.precipitation_amount : 0;
+      var pp = precip >= 0.5 ? 85 : precip >= 0.1 ? 55 : cc > 85 ? 25 : 5;
+      var w10 = (det.wind_speed != null ? det.wind_speed : 2) * 3.6;
+      var wd10 = det.wind_from_direction != null ? det.wind_from_direction : 225;
+      var wg10 = det.wind_speed_of_gust != null ? det.wind_speed_of_gust * 3.6 : w10 * 1.45;
+      // Solar elevation for honest sunshine & radiation estimate
+      var ha = (hr - 12.5) * 15 * Math.PI / 180;
+      var sinEl = Math.max(0, Math.sin(latR) * Math.sin(decl) + Math.cos(latR) * Math.cos(decl) * Math.cos(ha));
+      var clearRad = sinEl > 0 ? 950 * sinEl : 0;
+      var cloudTrans = Math.max(0.12, 1 - 0.78 * Math.pow(cc / 100, 1.5));
+      var swRad = clearRad * cloudTrans;
+      var dirRad = clearRad * Math.max(0, 1 - cc / 100);
+      var sunDur = sinEl > 0.05 ? Math.round(3600 * Math.max(0, 1 - (cc / 100) * 1.05)) : 0;
+      var blh = sinEl > 0.08 && cc < 80 ? Math.round(250 + swRad * 1.85) : 180;
+      // Vertical temp profile using real MeteoSchweiz live lapse rate
+      var refAlt = Math.min(reg.elev, 1200);
+      var tAt = function(alt){ return +(t2 - liveLapse * (alt - refAlt) / 100).toFixed(1); };
+      var w850 = Math.round(w10 * 1.35 + 4);
+      var w700 = Math.round(w10 * 1.85 + 8);
+
+      h.time.push(isoHr + ":00");
+      h.temperature_2m.push(t2); h.dew_point_2m.push(+td2.toFixed(1)); h.pressure_msl.push(pmsl);
+      h.precipitation.push(precip); h.precipitation_probability.push(pp);
+      h.cloud_cover.push(cc); h.cloud_cover_low.push(ccl); h.cloud_cover_mid.push(ccm); h.cloud_cover_high.push(cch);
+      h.shortwave_radiation.push(Math.round(swRad)); h.direct_radiation.push(Math.round(dirRad));
+      h.sunshine_duration.push(sunDur); h.boundary_layer_height.push(blh); h.cape.push(0);
+      h.wind_speed_10m.push(+w10.toFixed(1)); h.wind_direction_10m.push(Math.round(wd10)); h.wind_gusts_10m.push(+wg10.toFixed(1));
+      h.wind_speed_80m.push(+(w10 * 1.12).toFixed(1)); h.wind_direction_80m.push(Math.round(wd10));
+      h.wind_speed_120m.push(+(w10 * 1.18).toFixed(1)); h.wind_direction_120m.push(Math.round(wd10));
+      h.wind_speed_180m.push(+(w10 * 1.24).toFixed(1)); h.wind_direction_180m.push(Math.round(wd10));
+      h.wind_speed_900hPa.push(Math.round(w10 * 1.25 + 2)); h.wind_direction_900hPa.push(Math.round(wd10)); h.temperature_900hPa.push(tAt(1000));
+      h.wind_speed_850hPa.push(w850); h.wind_direction_850hPa.push(Math.round(wd10)); h.temperature_850hPa.push(tAt(1500));
+      h.wind_speed_800hPa.push(Math.round(w10 * 1.52 + 5)); h.wind_direction_800hPa.push(Math.round(wd10)); h.temperature_800hPa.push(tAt(2000));
+      h.wind_speed_750hPa.push(Math.round(w10 * 1.68 + 6)); h.wind_direction_750hPa.push(Math.round(wd10)); h.temperature_750hPa.push(tAt(2500));
+      h.wind_speed_700hPa.push(w700); h.wind_direction_700hPa.push(Math.round(wd10)); h.temperature_700hPa.push(tAt(3000));
+      h.wind_speed_600hPa.push(Math.round(w10 * 2.25 + 12)); h.wind_direction_600hPa.push(Math.round(wd10)); h.temperature_600hPa.push(tAt(4200));
+    }
+    return { latitude: reg.lat, longitude: reg.lon, elevation: refAlt, hourly: h };
+  }
+
+  var map = {};
+  var batches = [];
+  for (var i = 0; i < REGIONS.length; i += 6) batches.push(REGIONS.slice(i, i + 6));
+  return batches.reduce(function(chain, batch){
+    return chain.then(function(){
+      return Promise.all(batch.map(function(reg){
+        var u = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + reg.lat.toFixed(3) + "&lon=" + reg.lon.toFixed(3);
+        return fetch(u).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+          var conv = convertMetNo(j, reg);
+          if (conv) map[reg.id] = conv;
+        }).catch(function(){});
+      }));
+    });
+  }, Promise.resolve()).then(function(){
+    if (!Object.keys(map).length) throw (origErr || new Error("Wetterdaten nicht erreichbar"));
+    WX.cache.regions = map;
+    WX.cache.source = "metno";
     WX.cache.ts = Date.now();
     WX.lastErr = "";
     saveWxCache();
@@ -426,46 +598,129 @@ function fetchEnsemble(reg){
   });
 }
 
-/* MeteoSwiss 10-min live wind stations (155 stations, CORS *) */
-function fetchMeteoSwissWind(){
-  var url = "https://data.geo.admin.ch/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min_de.json";
-  return fetch(url).then(function(r){ if (!r.ok) throw new Error("MeteoSwiss HTTP " + r.status); return r.json(); }).then(function(j){
+/* MeteoSchweiz Open Data 10-Min Suite (5 official GeoJSON feeds, CORS *): QFF, Wind, Böen, Temp, Sonne */
+function fetchMeteoSwissSuite(){
+  var base = "https://data.geo.admin.ch/";
+  var urls = {
+    wind: base + "ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min_de.json",
+    gust: base + "ch.meteoschweiz.messwerte-wind-boeenspitze-kmh-10min/ch.meteoschweiz.messwerte-wind-boeenspitze-kmh-10min_de.json",
+    qff:  base + "ch.meteoschweiz.messwerte-luftdruck-qff-10min/ch.meteoschweiz.messwerte-luftdruck-qff-10min_de.json",
+    temp: base + "ch.meteoschweiz.messwerte-lufttemperatur-10min/ch.meteoschweiz.messwerte-lufttemperatur-10min_de.json",
+    sun:  base + "ch.meteoschweiz.messwerte-sonnenscheindauer-10min/ch.meteoschweiz.messwerte-sonnenscheindauer-10min_de.json"
+  };
+  function fj(u){ return fetch(u).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
+  return Promise.all([fj(urls.wind), fj(urls.gust), fj(urls.qff), fj(urls.temp), fj(urls.sun)]).then(function(res){
+    var jWind = res[0], jGust = res[1], jQff = res[2], jTemp = res[3], jSun = res[4];
+    var gustMap = {}, tempMap = {}, sunMap = {}, qffMap = {};
+    var refTs = "";
+
+    if (jGust && jGust.features) jGust.features.forEach(function(f){
+      var p = f.properties || {};
+      if (f.id && p.value != null) gustMap[String(f.id).toUpperCase()] = Number(p.value);
+    });
+    if (jTemp && jTemp.features) jTemp.features.forEach(function(f){
+      var p = f.properties || {};
+      if (f.id && p.value != null) tempMap[String(f.id).toUpperCase()] = { v: Number(p.value), alt: parseFloat(p.altitude) || 0, name: p.station_name || f.id };
+    });
+    if (jSun && jSun.features) jSun.features.forEach(function(f){
+      var p = f.properties || {};
+      if (f.id && p.value != null) sunMap[String(f.id).toUpperCase()] = Number(p.value);
+    });
+    if (jQff && jQff.features) jQff.features.forEach(function(f){
+      var p = f.properties || {};
+      if (f.id && p.value != null) {
+        qffMap[String(f.id).toUpperCase()] = { v: Number(p.value), name: p.station_name || f.id, ts: p.reference_ts || "" };
+        if (!refTs && p.reference_ts) refTs = p.reference_ts;
+      }
+    });
+
     var out = [];
-    (j.features || []).forEach(function(f){
+    if (jWind && jWind.features) jWind.features.forEach(function(f){
       var p = f.properties || {}, g = f.geometry && f.geometry.coordinates;
       if (!g || p.value == null) return;
+      var code = String(f.id || "").toUpperCase();
       var ll = lv95ToWgs84(g[0], g[1]);
-      var desc = String(p.description || "");
-      var mDir = /Windrichtung[^0-9]*([0-9]+)/i.exec(desc);
-      var mGust = /B[öo]enspitze[^0-9]*([0-9.]+)/i.exec(desc);
+      var dir = p.wind_direction != null ? Number(p.wind_direction) : null;
+      if (dir == null) {
+        var mDir = /Windrichtung[^0-9]*([0-9]+)/i.exec(String(p.description || ""));
+        if (mDir) dir = Number(mDir[1]);
+      }
+      if (!refTs && p.reference_ts) refTs = p.reference_ts;
       out.push({
-        id: f.id || "", name: p.station_name || f.id, alt: Number(p.altitude) || 0,
-        kmh: Number(p.value), gust: mGust ? Number(mGust[1]) : null, dir: mDir ? Number(mDir[1]) : null,
+        id: code, msCode: code, name: p.station_name || code, alt: Math.round(parseFloat(p.altitude) || 0),
+        kmh: Number(p.value),
+        gust: gustMap[code] != null ? gustMap[code] : null,
+        dir: dir,
+        temp: tempMap[code] ? tempMap[code].v : null,
+        sun: sunMap[code] != null ? sunMap[code] : null,
         lat: ll[0], lon: ll[1], time: p.reference_ts || ""
       });
     });
-    WX.cache.wind = out;
+
+    if (out.length) WX.cache.wind = out;
+    if (Object.keys(qffMap).length) WX.cache.msQff = qffMap;
+    if (Object.keys(tempMap).length) WX.cache.msTemp = tempMap;
+    if (Object.keys(sunMap).length) WX.cache.msSun = sunMap;
+    if (refTs) WX.cache.msRefTs = refTs;
     WX.cache.windTs = Date.now();
     saveWxCache();
-    return out;
+    return { wind: out, qff: qffMap, temp: tempMap, sun: sunMap, refTs: refTs };
   });
 }
 
+function computeLiveFoehn(){
+  var q = WX.cache.msQff || {};
+  var lug = q.LUG ? q.LUG.v : null;
+  var otl = q.OTL ? q.OTL.v : null;
+  var klo = q.KLO ? q.KLO.v : (q.SMA ? q.SMA.v : null);
+  var alt = q.ALT ? q.ALT.v : null;
+  var gut = q.GUT ? q.GUT.v : (q.KLO ? q.KLO.v : null);
+  var gve = q.GVE ? q.GVE.v : null;
+  var mainDp = (lug != null && klo != null) ? +(lug - klo).toFixed(1) : ((otl != null && klo != null) ? +(otl - klo).toFixed(1) : null);
+  var altDp = (lug != null && alt != null) ? +(lug - alt).toFixed(1) : null;
+  var biseDp = (gut != null && gve != null) ? +(gut - gve).toFixed(1) : null;
+  return { dp: mainDp, altDp: altDp, biseDp: biseDp, lug: lug, klo: klo, otl: otl, alt: alt, gut: gut, gve: gve, refTs: WX.cache.msRefTs || "" };
+}
+
+function computeLiveAlpineProfile(){
+  var tMap = WX.cache.msTemp || {};
+  var codes = ["INT","MER","LUZ","BER","NAP","ABO","MOL","PIL","SAE","WFJ","TIT","GOR","JUN"];
+  var pts = [];
+  codes.forEach(function(c){
+    if (tMap[c] && tMap[c].alt > 200) pts.push({ code: c, alt: tMap[c].alt, t: tMap[c].v, name: tMap[c].name });
+  });
+  if (pts.length < 3) return null;
+  // Linear regression of T(alt)
+  var n = pts.length, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  pts.forEach(function(p){ sx += p.alt; sy += p.t; sxx += p.alt * p.alt; sxy += p.alt * p.t; });
+  var denom = n * sxx - sx * sx;
+  if (!denom) return null;
+  var slope = (n * sxy - sx * sy) / denom; // °C per meter
+  var intercept = (sy - slope * sx) / n;
+  var lapse = Math.max(-0.5, Math.min(1.2, -slope * 100)); // °C / 100m
+  var zeroAlt = slope < -0.001 ? Math.round(-intercept / slope) : null;
+  if (zeroAlt != null && (zeroAlt < 0 || zeroAlt > 5500)) zeroAlt = Math.max(0, Math.min(5500, zeroAlt));
+  return { lapse: +lapse.toFixed(2), zeroAlt: zeroAlt, pts: pts };
+}
+
 function foehnDeltaP(dayIdx){
+  if (dayIdx === 0) {
+    var lf = computeLiveFoehn();
+    if (lf.dp != null) return lf.dp;
+  }
   var ti = WX.cache.regions && WX.cache.regions.ti_s;
   var zs = WX.cache.regions && WX.cache.regions.zs_luz;
   if (!ti || !zs || !ti.hourly || !zs.hourly) return null;
   var i0 = dayIdx * 24 + 10, i1 = dayIdx * 24 + 16;
   var s = 0, n = 0;
   for (var i = i0; i <= i1; i++) {
-    var pt = ti.hourly.pressure_msl && ti.hourly.pressure_msl[i];
-    var pz = zs.hourly.pressure_msl && zs.hourly.pressure_msl[i];
-    if (pt != null && pz != null) { s += (pt - pz); n++; }
+    var pS = ti.hourly.pressure_msl && ti.hourly.pressure_msl[i];
+    var pN = zs.hourly.pressure_msl && zs.hourly.pressure_msl[i];
+    if (pS != null && pN != null) { s += (pS - pN); n++; }
   }
-  return n ? (s / n) : null;
+  return n ? +(s / n).toFixed(1) : null;
 }
 
-/* Compute physically honest hourly soaring rows for a region & day (0..4) */
 function computeRegionDay(raw, reg, dayIdx){
   if (!raw || !raw.hourly || !raw.hourly.time) return [];
   var h = raw.hourly, elev = raw.elevation != null ? raw.elevation : reg.elev;
@@ -625,7 +880,7 @@ function dayName(iso){
 /* ================= iPhone App UI ================= */
 var UI_KEY = "thermikIphone.ui.v1";
 var LIVE_KEY = "thermikIphone.live.v1";
-var APP = { view: "overview", seg: "prog", liveMore: false, meteoIdx: null, live: { ts: 0, stations: [] }, liveLoading: false };
+var APP = { view: "overview", seg: "prog", mapLayer: "thermik", liveFilter: "reg", liveMore: false, meteoIdx: null, live: { ts: 0, stations: [] }, liveLoading: false };
 try { var savedUi = JSON.parse(localStorage.getItem(UI_KEY) || "null"); if (savedUi) { if (savedUi.regId) WX.regId = savedUi.regId; if (savedUi.seg) APP.seg = savedUi.seg; } } catch (e) {}
 try { var savedLive = JSON.parse(localStorage.getItem(LIVE_KEY) || "null"); if (savedLive && Array.isArray(savedLive.stations)) APP.live = savedLive; } catch (e) {}
 function saveUi(){ try { localStorage.setItem(UI_KEY, JSON.stringify({ regId: WX.regId, seg: APP.seg })); } catch (e) {} }
@@ -722,50 +977,177 @@ var MAP_LBL = {
   ti_s: ["TI S\u00fcd", 15, 3.5, "start"],
   ws_mol: ["Westschweiz", -13, -14, "end"]
 };
+var PEAK_LIST = [
+  { code:"JUN", label:"Jungfraujoch", reg:"bo_int" },
+  { code:"TIT", label:"Titlis", reg:"zs_eng" },
+  { code:"SAE", label:"Säntis", reg:"os_alp" },
+  { code:"PIL", label:"Pilatus", reg:"zs_luz" },
+  { code:"GRH", label:"Grimsel", reg:"bo_mei" },
+  { code:"CHA", label:"Chasseral", reg:"ju_w" },
+  { code:"NAP", label:"Napf", reg:"emmental" },
+  { code:"INT", label:"Interlaken", reg:"bo_int" }
+];
+var MAP_STATIONS = ["JUN","TIT","SAE","PIL","NAP","INT","MER","ALT","SIO","LUG","CHA","MOL","WFJ","COV","GUE","GRH","ABO","ZER","KLO","GVE","BAS","CHU","CIM","HOE"];
+
+function renderLiveBriefing(){
+  var lf = computeLiveFoehn();
+  var prof = computeLiveAlpineProfile();
+  var stList = WX.cache.wind || [];
+  var stById = {}; stList.forEach(function(s){ stById[s.msCode || s.id] = s; });
+
+  // Timestamp
+  var tsEl = $("msBriefTs");
+  if (tsEl) {
+    if (lf.refTs) {
+      var d = new Date(lf.refTs);
+      tsEl.textContent = "MeteoSchweiz " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + " (10-Min)";
+    } else {
+      tsEl.textContent = stList.length ? "MeteoSchweiz Live" : "Lade MeteoSchweiz…";
+    }
+  }
+
+  // Live Foehn Bar
+  var fEl = $("msFoehnLive");
+  if (fEl) {
+    if (lf.dp != null) {
+      var dp = lf.dp;
+      var cls = "b-ok", txt = "Kein Föhn";
+      if (dp >= 8) { cls = "b-bad"; txt = "⚠️ Starker Südföhn"; }
+      else if (dp >= 4) { cls = "b-warn"; txt = "Südföhn-Tendenz"; }
+      else if (dp <= -8) { cls = "b-bad"; txt = "⚠️ Starker Nordföhn"; }
+      else if (dp <= -4) { cls = "b-warn"; txt = "Nordföhn-Tendenz"; }
+      var pos = Math.max(2, Math.min(98, 50 + dp / 12 * 50));
+      var biseTxt = lf.biseDp != null ? (" · Bise " + (lf.biseDp > 0 ? "+" : "") + fmt(lf.biseDp, 1) + " hPa") : "";
+      fEl.innerHTML =
+        '<div class="ms-foehn-row">' +
+          '<div><span style="color:var(--mut)">Föhn ΔP (LUG−KLO):</span> <span class="ms-foehn-val">' + (dp > 0 ? "+" : "") + fmt(dp, 1) + ' hPa</span></div>' +
+          '<span class="badge ' + cls + '">' + txt + '</span>' +
+        '</div>' +
+        '<div class="ms-fbar"><span class="mid"></span><span class="mk" style="left:' + pos.toFixed(1) + '%"></span></div>' +
+        '<div class="ms-fscale"><span>← Nordföhn −12</span><span>LUG ' + fmt(lf.lug, 1) + ' · KLO ' + fmt(lf.klo, 1) + esc(biseTxt) + '</span><span>+12 Südföhn →</span></div>';
+    } else {
+      fEl.innerHTML = '<div class="small muted" style="margin-bottom:6px">Föhn ΔP wird von MeteoSchweiz geladen…</div>';
+    }
+  }
+
+  // Live 3 KPIs
+  var kEl = $("msLiveKpis");
+  if (kEl) {
+    var zeroTxt = (prof && prof.zeroAlt != null) ? (prof.zeroAlt + " m") : "–";
+    var lapseTxt = (prof && prof.lapse != null) ? ("−" + fmt(prof.lapse, 2) + " °C/100m") : "Höhenprofil";
+    var peakSt = null;
+    ["JUN","TIT","SAE","PIL","COV","WFJ","MOL","NAP","CHA"].forEach(function(c){
+      var s = stById[c];
+      if (s && (!peakSt || s.kmh > peakSt.kmh)) peakSt = s;
+    });
+    var peakV = peakSt ? (Math.round(peakSt.kmh) + " km/h " + degToDir(peakSt.dir)) : "–";
+    var peakS = peakSt ? (peakSt.name.split(" /")[0] + (peakSt.gust != null ? " · B " + Math.round(peakSt.gust) : "")) : "10-Min Messung";
+    var sunVals = Object.keys(WX.cache.msSun || {}).map(function(k){ return WX.cache.msSun[k]; });
+    var sunnyCnt = sunVals.filter(function(v){ return v >= 5; }).length;
+    var sunPct = sunVals.length ? Math.round(sunnyCnt / sunVals.length * 100) + " %" : "–";
+    var sunSub = sunVals.length ? (sunnyCnt + "/" + sunVals.length + " sonnig") : "10-Min Messung";
+
+    kEl.innerHTML =
+      '<div class="ms-kpi"><div class="mk-lbl">0°-Grenze Live</div><div class="v">' + esc(zeroTxt) + '</div><div class="s">' + esc(lapseTxt) + '</div></div>' +
+      '<div class="ms-kpi"><div class="mk-lbl">Gipfelwind Max</div><div class="v">' + esc(peakV) + '</div><div class="s">' + esc(peakS) + '</div></div>' +
+      '<div class="ms-kpi"><div class="mk-lbl">Sonne CH Live</div><div class="v">' + esc(sunPct) + '</div><div class="s">' + esc(sunSub) + '</div></div>';
+  }
+
+  // Live Gipfel Strip
+  var pEl = $("msPeaksStrip");
+  if (pEl) {
+    pEl.innerHTML = PEAK_LIST.map(function(pk){
+      var s = stById[pk.code];
+      if (!s) return '<button type="button" class="ms-pk" data-reg="' + pk.reg + '"><div class="pn">' + esc(pk.label) + '</div><div class="pw muted">–</div></button>';
+      var col = windColorHex(s.kmh);
+      var gustTxt = s.gust != null ? (" / B " + Math.round(s.gust)) : "";
+      var tTxt = s.temp != null ? (fmt(s.temp, 1) + " °C · ") : "";
+      return '<button type="button" class="ms-pk" data-reg="' + pk.reg + '">' +
+        '<div class="pn">' + esc(pk.label) + ' <span class="pa">' + s.alt + 'm</span></div>' +
+        '<div class="pw" style="color:' + col + '">' + windArrow(s.dir) + ' ' + Math.round(s.kmh) + esc(gustTxt) + ' km/h</div>' +
+        '<div class="pt">' + esc(tTxt) + degToDir(s.dir) + '</div>' +
+      '</button>';
+    }).join("");
+  }
+}
+
 function renderMap(){
+  renderLiveBriefing();
   var svg = $("chMap");
   var d = CH_OUTLINE.map(function(p, i){ var q = proj(p[1], p[0]); return (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("") + "Z";
   var sums = {}; regionSummaries(WX.day).forEach(function(x){ sums[x.reg.id] = x.sum; });
   var out = '<defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16263a"/><stop offset="1" stop-color="#0d1826"/></linearGradient>' +
-    '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+    '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
     '<clipPath id="chclip"><path d="' + d + '"/></clipPath></defs>';
   out += '<path d="' + d + '" fill="url(#chg)" stroke="#4a6a8f" stroke-width="1.3" stroke-linejoin="round"/>';
-  out += '<g clip-path="url(#chclip)">';
-  REGIONS.forEach(function(reg){
-    var sm = sums[reg.id]; if (!sm || !reg.poly) return;
-    var pts = reg.poly.map(function(p){ var q = proj(p[0], p[1]); return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ");
-    out += '<polygon points="' + pts + '" fill="' + tierColor(sm) + '" fill-opacity="0.13" stroke="' + tierColor(sm) + '" stroke-opacity="0.30" stroke-width="0.7"/>';
-  });
-  out += '</g>';
-  // dots
-  var dots = REGIONS.map(function(reg){ var q = proj(reg.lat, reg.lon); return { reg: reg, x: q[0], y: q[1] }; });
-  var placed = dots.map(function(o){ return { x1: o.x - 12, y1: o.y - 12, x2: o.x + 12, y2: o.y + 12 }; });
-  function hits(b){
-    if (b.x1 < 1 || b.y1 < 1 || b.x2 > MAP.W - 1 || b.y2 > MAP.H - 1) return 3;
-    var n = 0;
-    placed.forEach(function(p){ if (b.x1 < p.x2 && b.x2 > p.x1 && b.y1 < p.y2 && b.y2 > p.y1) n++; });
-    return n;
+
+  var leg = $("mapLegend");
+  if (APP.mapLayer === "thermik") {
+    out += '<g clip-path="url(#chclip)">';
+    REGIONS.forEach(function(reg){
+      var sm = sums[reg.id]; if (!sm || !reg.poly) return;
+      var pts = reg.poly.map(function(p){ var q = proj(p[0], p[1]); return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" ");
+      out += '<polygon points="' + pts + '" fill="' + tierColor(sm) + '" fill-opacity="0.16" stroke="' + tierColor(sm) + '" stroke-opacity="0.34" stroke-width="0.7"/>';
+    });
+    out += '</g>';
+    var dots = REGIONS.map(function(reg){ var q = proj(reg.lat, reg.lon); return { reg: reg, x: q[0], y: q[1] }; });
+    var labels = "";
+    dots.forEach(function(o){
+      var L = MAP_LBL[o.reg.id]; if (!L) return;
+      labels += '<text x="' + (o.x + L[1]).toFixed(1) + '" y="' + (o.y + L[2]).toFixed(1) + '" text-anchor="' + L[3] + '" font-size="9.5" font-weight="700" fill="#eef4fb" stroke="#070b12" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + esc(L[0]) + '</text>';
+    });
+    dots.forEach(function(o){
+      var reg = o.reg, sm = sums[reg.id];
+      var col = sm ? tierColor(sm) : "#475569";
+      var sel = reg.id === WX.regId;
+      var val = sm ? fmt(sm.maxClimb, 1) : "–";
+      out += '<g class="rg" data-reg="' + reg.id + '" style="cursor:pointer">' +
+        '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="19" fill="transparent"/>' +
+        (sel ? '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="14.5" fill="none" stroke="#fff" stroke-width="1.6"/>' : '') +
+        '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="11" fill="' + col + '" stroke="rgba(255,255,255,.75)" stroke-width="1.2" filter="url(#glow)"/>' +
+        '<text x="' + o.x.toFixed(1) + '" y="' + (o.y + 3.2).toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="800" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + val + '</text>' +
+        '</g>';
+    });
+    svg.innerHTML = out + labels;
+    if (leg) leg.innerHTML = '<span><i style="background:#22c55e"></i>Top XC</span><span><i style="background:#f59e0b"></i>Thermik</span><span><i style="background:#3b82f6"></i>Abgleiter</span><span><i style="background:#ef4444"></i>Nicht fliegbar</span>';
+  } else {
+    // Live Wind or Live Temp layer from MeteoSchweiz 10-min stations
+    var stById = {}; (WX.cache.wind || []).forEach(function(s){ stById[s.msCode || s.id] = s; });
+    MAP_STATIONS.forEach(function(code){
+      var s = stById[code]; if (!s) return;
+      var q = proj(s.lat, s.lon);
+      // find nearest region for click
+      var bestReg = REGIONS[0], bestD = 1e12;
+      REGIONS.forEach(function(r){ var dd = (r.lat - s.lat) * (r.lat - s.lat) + (r.lon - s.lon) * (r.lon - s.lon); if (dd < bestD) { bestD = dd; bestReg = r; } });
+      if (APP.mapLayer === "wind") {
+        var col = windColorHex(s.kmh);
+        var rot = s.dir != null ? ((s.dir + 180) % 360) : 0;
+        out += '<g class="rg" data-reg="' + bestReg.id + '" style="cursor:pointer">' +
+          '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="13" fill="transparent"/>' +
+          '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="9.5" fill="' + col + '" fill-opacity="0.92" stroke="#070b12" stroke-width="1.2"/>' +
+          (s.dir != null ? '<g transform="translate(' + q[0].toFixed(1) + ',' + (q[1] - 12.5).toFixed(1) + ') rotate(' + rot + ')"><path d="M0,-5 L3.2,3 L0,1.2 L-3.2,3 Z" fill="' + col + '" stroke="#070b12" stroke-width="0.7"/></g>' : '') +
+          '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 3).toFixed(1) + '" text-anchor="middle" font-size="8.2" font-weight="800" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + Math.round(s.kmh) + '</text>' +
+          '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 17).toFixed(1) + '" text-anchor="middle" font-size="7.2" font-weight="700" fill="#cbd5e1" stroke="#070b12" stroke-width="2.2" paint-order="stroke" pointer-events="none">' + esc(code) + '</text>' +
+        '</g>';
+      } else {
+        if (s.temp == null) return;
+        var tc = s.temp <= -5 ? "#38bdf8" : s.temp <= 0 ? "#60a5fa" : s.temp <= 8 ? "#34d399" : s.temp <= 16 ? "#f59e0b" : "#ef4444";
+        out += '<g class="rg" data-reg="' + bestReg.id + '" style="cursor:pointer">' +
+          '<rect x="' + (q[0] - 13).toFixed(1) + '" y="' + (q[1] - 7.5).toFixed(1) + '" width="26" height="15" rx="7.5" fill="' + tc + '" stroke="#070b12" stroke-width="1.2"/>' +
+          '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 3).toFixed(1) + '" text-anchor="middle" font-size="8" font-weight="800" fill="#070b12" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + Math.round(s.temp) + '°</text>' +
+          '<text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 14.5).toFixed(1) + '" text-anchor="middle" font-size="7" font-weight="700" fill="#cbd5e1" stroke="#070b12" stroke-width="2" paint-order="stroke" pointer-events="none">' + esc(code) + '</text>' +
+        '</g>';
+      }
+    });
+    svg.innerHTML = out;
+    if (leg) {
+      leg.innerHTML = APP.mapLayer === "wind"
+        ? '<span><i style="background:#059669"></i>&lt;15 km/h</span><span><i style="background:#d97706"></i>15–24</span><span><i style="background:#ea580c"></i>25–34</span><span><i style="background:#dc2626"></i>≥35 km/h</span>'
+        : '<span><i style="background:#38bdf8"></i>≤−5°</span><span><i style="background:#60a5fa"></i>≤0°</span><span><i style="background:#34d399"></i>1–8°</span><span><i style="background:#f59e0b"></i>9–16°</span><span><i style="background:#ef4444"></i>&gt;16°C</span>';
+    }
   }
-  var labels = "";
-  dots.forEach(function(o){
-    var L = MAP_LBL[o.reg.id]; if (!L) return;
-    labels += '<text x="' + (o.x + L[1]).toFixed(1) + '" y="' + (o.y + L[2]).toFixed(1) + '" text-anchor="' + L[3] + '" font-size="9.6" font-weight="700" fill="#eef4fb" stroke="#070b12" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + esc(L[0]) + '</text>';
-  });
-  dots.forEach(function(o){
-    var reg = o.reg, sm = sums[reg.id];
-    var col = sm ? tierColor(sm) : "#475569";
-    var sel = reg.id === WX.regId;
-    var val = sm ? fmt(sm.maxClimb, 1) : "–";
-    out += '<g class="rg" data-reg="' + reg.id + '" style="cursor:pointer">' +
-      '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="19" fill="transparent"/>' +
-      (sel ? '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="14.5" fill="none" stroke="#fff" stroke-width="1.6"/>' : '') +
-      '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y.toFixed(1) + '" r="11" fill="' + col + '" stroke="rgba(255,255,255,.7)" stroke-width="1.2" filter="url(#glow)"/>' +
-      '<text x="' + o.x.toFixed(1) + '" y="' + (o.y + 3.2).toFixed(1) + '" text-anchor="middle" font-size="8.6" font-weight="800" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif" pointer-events="none">' + val + '</text>' +
-      '</g>';
-  });
-  svg.innerHTML = out + labels;
   var iso = dayIso(WX.day);
-  $("mapDayLbl").textContent = dayTag(WX.day, iso) + (iso ? " · " + dayName(iso) : "");
+  $("mapDayLbl").textContent = APP.mapLayer === "thermik" ? (dayTag(WX.day, iso) + (iso ? " · " + dayName(iso) : "")) : "MeteoSchweiz 10-Min Live";
 }
 
 function renderRank(){
@@ -788,15 +1170,19 @@ function renderFoehn(){
   var box = $("foehnBar");
   var dp = foehnDeltaP(WX.day);
   if (dp == null) { box.innerHTML = ""; return; }
+  var lf = WX.day === 0 ? computeLiveFoehn() : null;
+  var isLive = !!(lf && lf.dp != null);
   var cls = "b-ok", txt = "Kein Föhn";
   if (dp >= 8) { cls = "b-bad"; txt = "⚠️ Starker Südföhn!"; }
   else if (dp >= 4) { cls = "b-warn"; txt = "Südföhn-Tendenz"; }
   else if (dp <= -8) { cls = "b-bad"; txt = "⚠️ Starker Nordföhn!"; }
   else if (dp <= -4) { cls = "b-warn"; txt = "Nordföhn-Tendenz"; }
   var pos = Math.max(2, Math.min(98, 50 + dp / 12 * 50));
-  box.innerHTML = '<div class="foehn-top"><span class="muted">Föhn ΔP (Tessin Süd − Luzern)</span><b>' + (dp > 0 ? "+" : "") + fmt(dp, 1) + ' hPa</b></div>' +
+  var lbl = isLive ? "Föhn ΔP Live (Lugano − Zürich/Kloten · MeteoSchweiz)" : "Föhn ΔP Prognose (Tessin Süd − Luzern)";
+  var extra = (isLive && lf.biseDp != null) ? (' · Bise ' + (lf.biseDp > 0 ? '+' : '') + fmt(lf.biseDp, 1) + ' hPa') : '';
+  box.innerHTML = '<div class="foehn-top"><span class="muted">' + lbl + '</span><b>' + (dp > 0 ? "+" : "") + fmt(dp, 1) + ' hPa</b></div>' +
     '<div class="fbar"><span class="mid"></span><span class="mk" style="left:' + pos.toFixed(1) + '%"></span></div>' +
-    '<div class="fscale"><span>← Nordföhn −12</span><span>0</span><span>+12 Südföhn →</span></div>' +
+    '<div class="fscale"><span>← Nordföhn −12</span><span>0' + esc(extra) + '</span><span>+12 Südföhn →</span></div>' +
     '<div style="margin-top:7px"><span class="badge ' + cls + '">' + txt + '</span></div>';
 }
 
@@ -1004,99 +1390,74 @@ function renderWindAndGradMatrix(rows){
   $("zeroDegInfo").textContent = noon && noon.zeroM != null ? ("0°-Grenze 13:00: ca. " + noon.zeroM + " m ü.M.") : "";
 }
 
-/* ---------- Live wind: MeteoSwiss (v6 source) + winds.mobi ---------- */
-function fetchWindsMobi(){
-  var url = "https://winds.mobi/api/2.3/stations/?near-lat=46.68&near-lon=7.86&near-dist=220000&limit=650";
-  return fetch(url, { cache: "no-store" }).then(function(r){ if (!r.ok) throw new Error("winds.mobi HTTP " + r.status); return r.json(); }).then(function(arr){
-    var nowSec = Math.floor(Date.now() / 1000), out = [], codes = {};
-    (Array.isArray(arr) ? arr : []).forEach(function(s){
-      if (!s || !s.loc || !Array.isArray(s.loc.coordinates) || !s.last) return;
-      var lon = s.loc.coordinates[0], lat = s.loc.coordinates[1];
-      if (lat < 45.65 || lat > 47.95 || lon < 5.8 || lon > 10.75) return;
-      var avg = s.last["w-avg"]; if (avg == null || !isFinite(avg)) return;
-      if (s.status === "red") return;
-      if (s.last._id && (nowSec - s.last._id) > 6 * 3600) return;
-      var msCode = (typeof s._id === "string" && s._id.indexOf("meteoswiss-") === 0) ? s._id.replace("meteoswiss-", "").toUpperCase() : null;
-      if (msCode) codes[msCode] = true;
-      out.push({ id: s._id || (s.name + "_" + lat), msCode: msCode, name: s.name || s.short || "Station", alt: s.alt ? Math.round(s.alt) : 0,
-        lat: lat, lon: lon, kmh: Number(avg), gust: s.last["w-max"] != null && isFinite(s.last["w-max"]) ? Number(s.last["w-max"]) : null,
-        dir: s.last["w-dir"] != null && isFinite(s.last["w-dir"]) ? Number(s.last["w-dir"]) : null,
-        source: s["pv-name"] || "winds.mobi", time: s.last._id ? s.last._id * 1000 : 0 });
-    });
-    return { list: out, codes: codes };
-  });
-}
+/* ---------- Live wind: MeteoSchweiz Open Data 10-Min ---------- */
+
 function refreshLive(force){
-  if (!force && APP.live.stations.length && !isCacheStale(APP.live.ts)) return Promise.resolve();
+  if (!force && APP.live.stations.length && WX.cache.msQff && !isCacheStale(APP.live.ts)) return Promise.resolve();
   APP.liveLoading = true;
-  return Promise.all([
-    fetchMeteoSwissWind().catch(function(e){ return null; }),
-    fetchWindsMobi().catch(function(e){ return null; })
-  ]).then(function(res){
-    var ms = (WX.cache.wind || []).map(function(s){
-      return { id: "ms_" + s.id, msCode: String(s.id).toUpperCase(), name: s.name, alt: Math.round(s.alt), lat: s.lat, lon: s.lon, kmh: s.kmh, gust: s.gust, dir: s.dir, source: "meteoswiss.ch", time: s.time ? Date.parse(s.time) : 0 };
+  return fetchMeteoSwissSuite().then(function(res){
+    var ms = (res && res.wind ? res.wind : (WX.cache.wind || [])).map(function(s){
+      return {
+        id: "ms_" + s.id, msCode: String(s.id).toUpperCase(), name: s.name, alt: Math.round(s.alt),
+        lat: s.lat, lon: s.lon, kmh: s.kmh, gust: s.gust, dir: s.dir, temp: s.temp, sun: s.sun,
+        source: "MeteoSchweiz", time: s.time ? Date.parse(s.time) : 0
+      };
     });
-    var wm = res[1];
-    var merged = ms.slice();
-    var have = {}; ms.forEach(function(s){ have[s.msCode] = true; });
-    if (wm) wm.list.forEach(function(s){
-      if (s.msCode && have[s.msCode]) {
-        // enrich MeteoSwiss entry with gust from winds.mobi if missing
-        var m = merged.find(function(x){ return x.msCode === s.msCode; });
-        if (m && m.gust == null && s.gust != null) m.gust = s.gust;
-        return;
-      }
-      merged.push(s);
-    });
-    if (merged.length) {
-      APP.live = { ts: Date.now(), stations: merged, msCount: ms.length, wmCount: merged.length - ms.length };
+    if (ms.length) {
+      APP.live = { ts: Date.now(), stations: ms, msCount: ms.length };
       try { localStorage.setItem(LIVE_KEY, JSON.stringify(APP.live)); } catch (e) {}
     }
+    APP.liveLoading = false;
+    renderLiveBriefing();
+    if (APP.view === "overview" && APP.mapLayer !== "thermik") renderMap();
+    renderLive();
+    updateWxMeta();
+  }).catch(function(){
     APP.liveLoading = false;
     renderLive(); updateWxMeta();
   });
 }
-function srcLabel(src){
-  src = String(src || "");
-  if (src === "meteoswiss.ch") return "MeteoSwiss";
-  if (src === "holfuy.com") return "Holfuy";
-  if (src === "slf.ch") return "SLF";
-  if (src.indexOf("pioupiou") >= 0) return "Pioupiou";
-  if (src.indexOf("windline") >= 0) return "Windline";
-  return src.replace(/\.(com|ch|net|org)$/, "") || "winds.mobi";
-}
+
 function renderLive(){
   var reg = curReg();
   var all = APP.live.stations || [];
-  var list = all.map(function(s){ return { s: s, d: hav({ lat: reg.lat, lon: reg.lon }, { lat: s.lat, lon: s.lon }) / 1000 }; })
-    .sort(function(a, b){ return a.d - b.d; });
-  var near = list.filter(function(x){ return x.d <= 45 || (x.s.msCode && reg.stations.indexOf(x.s.msCode) >= 0); });
-  if (near.length < 8) near = list.slice(0, 8);
-  var show = APP.liveMore ? near : near.slice(0, 12);
-  $("liveInfo").textContent = all.length ? (near.length + " in Region · " + all.length + " total · " + fmtHM(APP.live.ts)) : (APP.liveLoading ? "Lade…" : "–");
-  $("liveList").innerHTML = show.map(function(x){
-    var s = x.s;
-    var arrow = s.dir != null ? '<span style="transform:rotate(' + Math.round((Number(s.dir) + 180) % 360) + 'deg)">↑</span>' : '<span>·</span>';
-    return '<div class="st"><div class="ar" style="color:' + windColorHex(s.kmh) + '">' + arrow + '</div>' +
-      '<div class="si"><b>' + esc(s.name) + '<span class="src">' + esc(srcLabel(s.source)) + '</span></b>' +
-      '<span>' + fmt(x.d, 1) + ' km · ' + Math.round(s.alt) + ' m ü.M.' + (s.dir != null ? ' · aus ' + degToDir(s.dir) : '') + (s.time ? ' · ' + fmtHM(s.time) : '') + '</span></div>' +
-      '<div class="sv"><b style="color:' + windColorHex(s.kmh) + '">' + fmt(s.kmh, 1) + '</b>' + (s.gust != null ? '<span style="color:' + windColorHex(s.gust) + '"> / ' + fmt(s.gust, 0) + '</span>' : '') + '<small>km/h' + (s.gust != null ? ' · Böen' : '') + '</small></div></div>';
-  }).join("") || '<div class="muted small">' + (APP.liveLoading ? "Lade Live-Wind…" : "Keine Live-Stationen geladen. 🔄 tippen.") + '</div>';
-  var more = $("btnMoreLive");
-  more.classList.toggle("hidden", near.length <= 12);
-  more.textContent = APP.liveMore ? "Weniger anzeigen" : "Alle " + near.length + " Stationen anzeigen";
+  var infoEl = $("liveInfo"), listEl = $("liveList");
+  if (!listEl) return;
+  if (!all.length) {
+    if (infoEl) infoEl.textContent = APP.liveLoading ? "Lade…" : "0 Stationen";
+    listEl.innerHTML = '<div class="small muted">' + (APP.liveLoading ? "Lade 10-Min-Messwerte von MeteoSchweiz…" : "Keine Live-Daten verfügbar.") + '</div>';
+    return;
+  }
+  var scored = all.map(function(s){
+    var dKm = Math.round(hav({ lat: reg.lat, lon: reg.lon }, { lat: s.lat, lon: s.lon }) / 1000);
+    var isPref = (reg.stations || []).indexOf(s.msCode) >= 0;
+    return { s: s, dKm: dKm, isPref: isPref };
+  });
+  var filtered = scored;
+  if (APP.liveFilter === "reg") {
+    filtered = scored.filter(function(x){ return x.isPref || x.dKm <= 45; });
+    filtered.sort(function(a, b){ return (b.isPref - a.isPref) || (a.dKm - b.dKm); });
+  } else if (APP.liveFilter === "peaks") {
+    filtered = scored.filter(function(x){ return x.s.alt >= 1400; });
+    filtered.sort(function(a, b){ return b.s.kmh - a.s.kmh; });
+  } else {
+    filtered.sort(function(a, b){ return a.dKm - b.dKm; });
+  }
+  var showList = filtered.slice(0, APP.liveFilter === "all" ? 40 : 20);
+  if (infoEl) infoEl.textContent = showList.length + " / " + all.length + " · MeteoSchweiz 10-Min";
+  listEl.innerHTML = showList.map(function(x){
+    var s = x.s, col = windColorHex(s.kmh);
+    var gustStr = s.gust != null ? (' · Böen <b>' + Math.round(s.gust) + '</b>') : '';
+    var tempStr = s.temp != null ? (' · ' + fmt(s.temp, 1) + ' °C') : '';
+    var sunStr = s.sun != null && s.sun > 0 ? (' · ☀ ' + s.sun + '′') : '';
+    return '<div class="lrow">' +
+      '<div class="lnm"><b>' + esc(s.name) + '</b><span>' + s.alt + ' m · ' + x.dKm + ' km' + esc(tempStr) + esc(sunStr) + '</span></div>' +
+      '<div class="lval" style="color:' + col + '">' + windArrow(s.dir) + ' <b>' + Math.round(s.kmh) + '</b> <small>km/h</small>' +
+      '<div class="small muted">' + degToDir(s.dir) + gustStr + '</div></div>' +
+    '</div>';
+  }).join("");
 }
 
-/* ---------- Detail ---------- */
-function renderChips(){
-  var list = regionSummaries(WX.day).sort(rankCmp);
-  $("regChips").innerHTML = list.map(function(x){
-    var col = x.sum ? tierColor(x.sum) : "#475569";
-    return '<button data-reg="' + x.reg.id + '" class="' + (x.reg.id === WX.regId ? "on" : "") + '"><i style="background:' + col + '"></i>' + esc(x.reg.short) + (x.sum ? ' <span class="muted">' + fmt(x.sum.maxClimb, 1) + '</span>' : '') + '</button>';
-  }).join("");
-  var on = $("regChips").querySelector("button.on");
-  if (on && on.scrollIntoView) { try { on.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} }
-}
 function setSeg(seg){
   APP.seg = seg; saveUi();
   document.querySelectorAll("#detSegs button").forEach(function(b){ b.classList.toggle("on", b.dataset.seg === seg); });
@@ -1147,6 +1508,15 @@ function kurzFazitHtml(reg, rows, hrRow, sum, hour){
     '<p>' + esc(th) + '</p><p>' + esc(wi) + '</p><p class="kf-fazit"><b>' + esc(fz) + '</b></p></div>';
 }
 
+function renderChips(){
+  var list = regionSummaries(WX.day).sort(rankCmp);
+  $("regChips").innerHTML = list.map(function(x){
+    var col = x.sum ? tierColor(x.sum) : "#475569";
+    return '<button data-reg="' + x.reg.id + '" class="' + (x.reg.id === WX.regId ? "on" : "") + '"><i style="background:' + col + '"></i>' + esc(x.reg.short) + (x.sum ? ' <span class="muted">' + fmt(x.sum.maxClimb, 1) + '</span>' : '') + '</button>';
+  }).join("");
+  var on = $("regChips").querySelector("button.on");
+  if (on && on.scrollIntoView) { try { on.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {} }
+}
 function renderDetail(){
   var reg = curReg();
   $("appTitle").textContent = reg.short;
@@ -1183,10 +1553,10 @@ function renderDetail(){
     '<div class="gr">' + esc(sum.reason) + '</div>' +
     '<div class="gs"><span>☀ Sonne 10–16h: <b>' + sum.avgSun + '%</b></span><span>☁ Wolken: <b>' + sum.avgCloud + '%</b></span><span>Bewertung 10–16h</span></div></div>';
   $("wxKpi").innerHTML =
-    '<div class="k"><span>Thermik-Steigen (max.)</span><b style="color:' + (sum.maxClimb >= 0.8 ? "#6ee7b7" : "#cbd5e1") + '">' + fmt(sum.maxClimb, 1) + ' m/s</b><small>' + (sum.maxClimb < 0.5 ? "Keine nutzbare Thermik" : "ehrliches Modell") + '</small></div>' +
-    '<div class="k"><span>Wolkenbasis / BLH</span><b>' + maxLcl + ' m</b><small>BLH bis ' + maxBlh + ' m · Basis max ' + sum.maxBase + ' m</small></div>' +
-    '<div class="k"><span>Sonne / Wolken</span><b>☀ ' + sum.avgSun + '%</b><small>☁ ' + sum.avgCloud + '% · Ø 10–16h</small></div>' +
-    '<div class="k"><span>Wind 1500 m / Böen</span><b style="color:' + windColorHex(w1500) + '">' + w1500 + ' <span style="font-size:13px">' + degToDir(noon.wd850) + '</span></b><small>850 hPa 13h · Böen max ' + sum.maxGust + ' km/h</small></div>';
+    '<div class="mk-lbl"><span>Thermik-Steigen (max.)</span><b style="color:' + (sum.maxClimb >= 0.8 ? "#6ee7b7" : "#cbd5e1") + '">' + fmt(sum.maxClimb, 1) + ' m/s</b><small>' + (sum.maxClimb < 0.5 ? "Keine nutzbare Thermik" : "ehrliches Modell") + '</small></div>' +
+    '<div class="mk-lbl"><span>Wolkenbasis / BLH</span><b>' + maxLcl + ' m</b><small>BLH bis ' + maxBlh + ' m · Basis max ' + sum.maxBase + ' m</small></div>' +
+    '<div class="mk-lbl"><span>Sonne / Wolken</span><b>☀ ' + sum.avgSun + '%</b><small>☁ ' + sum.avgCloud + '% · Ø 10–16h</small></div>' +
+    '<div class="mk-lbl"><span>Wind 1500 m / Böen</span><b style="color:' + windColorHex(w1500) + '">' + w1500 + ' <span style="font-size:13px">' + degToDir(noon.wd850) + '</span></b><small>850 hPa 13h · Böen max ' + sum.maxGust + ' km/h</small></div>';
 
   drawMeteo(dayRows);
   meteoReadout();
@@ -1271,6 +1641,23 @@ setInterval(function(){ ensureWeather(false); updateWxMeta(); }, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", function(){ if (!document.hidden) { ensureWeather(false); } });
 window.addEventListener("resize", function(){ if (APP.view === "detail" && APP.seg === "prog") drawMeteo(METEO_ROWS); });
 
+
+$("mapModes").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-layer]"); if (!b) return;
+  APP.mapLayer = b.dataset.layer;
+  $("mapModes").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  renderMap();
+});
+$("msPeaksStrip").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-reg]"); if (!b) return;
+  openRegion(b.dataset.reg);
+});
+$("liveFilters").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-lf]"); if (!b) return;
+  APP.liveFilter = b.dataset.lf;
+  $("liveFilters").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  renderLive();
+});
 showView("overview", false);
 ensureWeather(false);
 </script>
