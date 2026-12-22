@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Flugkarte">
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
-<title>Flugkarte iPhone v3.3.0 – Live In-Flight Map</title>
+<title>Flugkarte iPhone v3.3.1 – Live In-Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -836,7 +836,7 @@
   .as-status-badge.active-zone { border-color: rgba(239,68,68,0.65); background: rgba(220,38,38,0.22); color: #fecaca; }
   .as-status-badge.hx-zone { border-color: rgba(251,191,36,0.55); background: rgba(217,119,6,0.22); color: #fde68a; }
   .as-status-badge.inactive-zone { border-color: rgba(148,163,184,0.35); background: rgba(148,163,184,0.12); color: #cbd5e1; }
-  /* v3.3.0: Vario track legend, 3-map grid, FLARM/FANET & Buddy UI */
+  /* v3.3.1: Vario track legend, 3-map grid, FLARM/FANET & Buddy UI */
   .track-legend { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:7px; padding:6px 9px; border-radius:10px; background:rgba(15,23,42,0.72); border:1px solid rgba(255,255,255,0.1); font-size:11px; font-weight:700; color:#cbd5e1; }
   .track-legend .grad-bar { flex:1; height:6px; border-radius:999px; background:linear-gradient(90deg, #1e3a8a 0%, #2563eb 18%, #38bdf8 34%, #00f5ff 50%, #fbbf24 66%, #f97316 80%, #ef4444 91%, #dc2626 100%); }
   #baseMapGrid { grid-template-columns: repeat(3, 1fr); }
@@ -1432,7 +1432,7 @@
   // ===== AIRSPACES WITH CLEAR PERMANENT MAP LABELS =====
   let asState = loadAirspaceState();
 
-  // ===== v3.3.0: 100% VERIFIZIERTE MIL-ON / HX / DABS-AUTOMATIK (Europe/Zurich) =====
+  // ===== v3.3.1: 100% VERIFIZIERTE MIL-ON / HX / DABS-AUTOMATIK (Europe/Zurich) =====
   // Alle 8 Schweizer Militär-/MIL-HX-Plätze (44 CTRs & TMAs: Meiringen, Emmen, Alpnach, Payerne, Dübendorf, Locarno, Buochs, Sion)
   const MIL_KEYS = ["MEIRINGEN", "EMMEN", "ALPNACH", "PAYERNE", "DUEBENDORF", "LOCARNO", "BUOCHS", "SION"];
   const H24_KEYS = ["ZURICH", "GENEVA", "BALE"];
@@ -2321,7 +2321,7 @@
     pill.className = "gps-pill " + (mode || "");
   }
 
-  // ===== v3.3.0 LIVE FLUGWEG-TRACKING MIT VARIO-FARBEN (Single Shared Canvas, 60fps) =====
+  // ===== v3.3.1 LIVE FLUGWEG-TRACKING MIT VARIO-FARBEN (Single Shared Canvas, 60fps) =====
   const TRACK_STORAGE_KEY = "flugkarte_track_" + new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Zurich" });
   let liveTrackVisible = true;
   let liveTrackPts = []; // [lat, lon, altM|null, tsMs|null]
@@ -2635,6 +2635,7 @@
   }
   let lastHudTextAt = 0;
   function onDeviceCompass(e) {
+    if (document.hidden || gpsMoving || demoTimer != null) return;
     let h = null;
     if (typeof e.webkitCompassHeading === "number" && isFinite(e.webkitCompassHeading)) {
       h = (e.webkitCompassHeading + getScreenAngle() + 360) % 360;
@@ -2739,7 +2740,7 @@
   // ===== DEMO-FLUG SIMULATION (Smart Auto-Follow + Free Zoom!) =====
   let demoTimer = null;
   let demoIdx = 0;
-  // v3.3.0: Realistisches Thermik- & Talquerungs-Höhenprofil (20s Takt -> -3.2 bis +4.2 m/s Vario-Farben!)
+  // v3.3.1: Realistisches Thermik- & Talquerungs-Höhenprofil (20s Takt -> -3.2 bis +4.2 m/s Vario-Farben!)
   const DEMO_TRACK = [
     [46.6986, 7.8511, 1340, 62, 31],
     [46.7010, 7.8575, 1354, 58, 32],
@@ -2904,9 +2905,9 @@
     kk7Layer.setOpacity(v / 100);
   };
 
-  // ===== v3.3.0: LIVE FLARM / FANET & BUDDY-TRACKING (Open Glider Network, CORS-direkt) =====
+  // ===== v3.3.1: LIVE FLARM / FANET & BUDDY-TRACKING (Open Glider Network, CORS-direkt) =====
   const OGN_BUDDIES_KEY = "flugkarte_buddies_v1";
-  const OGN_REFRESH_MS = 18000;
+  const OGN_REFRESH_MS = 12000;
   let ognEnabled = false;
   let ognBuddyOnly = false;
   let ognTimer = null;
@@ -3331,14 +3332,14 @@
 
   // ===== INITIAL RENDER (NO AUTO-GPS ON LOAD!) =====
   renderAirspaces(true);
-  setInterval(() => { renderAirspaces(false); if (airspaceSheet && airspaceSheet.classList.contains("open")) renderAirspaceSheet(); }, 60 * 1000); // v3.3.0: auto-updates MIL-ON/HX/DABS every 60s
+  setInterval(() => { if (document.hidden) return; renderAirspaces(false); if (airspaceSheet && airspaceSheet.classList.contains("open")) renderAirspaceSheet(); }, 60 * 1000); // v3.3.1: auto-updates MIL-ON/HX/DABS every 60s
   renderHeliports();
   fetchLiveWind(false);
   fetchDabsToday();
-  setInterval(fetchDabsToday, DABS_RELOAD_MS);
+  setInterval(() => { if (!document.hidden) fetchDabsToday(); }, DABS_RELOAD_MS);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") fetchDabsToday(); });
-  setInterval(() => fetchLiveWind(true), WIND_REFRESH_MS);
-  setInterval(() => { if (Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true); }, 60 * 1000);
+  setInterval(() => { if (!document.hidden) fetchLiveWind(true); }, WIND_REFRESH_MS);
+  setInterval(() => { if (!document.hidden && Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true); }, 60 * 1000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true);
   });
@@ -3389,12 +3390,12 @@
       if (bd2.textContent !== bd.textContent) bd2.textContent = bd.textContent;
       document.getElementById("btnAirspacePill").classList.toggle("clear", bd.classList.contains("all-clear"));
     };
-    setInterval(sync, 250); sync();
+    setInterval(() => { if (!document.hidden) sync(); }, 500); sync();
 
     const clock = () => {
       document.getElementById("clockVal").textContent = new Date().toLocaleTimeString("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" });
     };
-    clock(); setInterval(clock, 10000);
+    clock(); setInterval(() => { if (!document.hidden) clock(); }, 15000);
 
     // v3.1.0: kursCell2 click handled exclusively by rotation engine cycleRotMode (no duplicate toast conflict)
     document.getElementById("btnAirspacePill").onclick = () => document.getElementById("btnAirspaceSheet").click();
@@ -3453,7 +3454,7 @@
         }
       } catch (_) {}
     }
-    setInterval(updateNearestWindHud, 3000);
+    setInterval(() => { if (!document.hidden) updateNearestWindHud(); }, 6000);
     setTimeout(updateNearestWindHud, 1800);
   })();
 
@@ -3618,6 +3619,7 @@
 
     let prevFed = null;
     setInterval(() => {
+      if (document.hidden) return;
       if (rotMode === "course" && typeof lastHeading === "number" && isFinite(lastHeading)) {
         if (prevFed === null || Math.abs(shortestDelta(prevFed, lastHeading)) >= 1.0) {
           prevFed = lastHeading;
