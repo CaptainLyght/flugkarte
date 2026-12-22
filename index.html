@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Flugkarte">
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
-<title>Flugkarte iPhone v3.3.1 – Live In-Flight Map</title>
+<title>Flugkarte iPhone v4.0.0 – Minimalist Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -959,6 +959,276 @@
     box-shadow: none !important;
   }
 
+
+  /* ===== v4.0.0 MINIMALIST BURNAIR-GO / APPLE MAPS GLASS POLISH ===== */
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Calm, refined top compass pill */
+  .rot-pill {
+    padding: 6px 14px !important;
+    border: 1px solid rgba(255, 255, 255, 0.36) !important;
+    background: rgba(10, 15, 26, 0.72) !important;
+    backdrop-filter: blur(16px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.05em !important;
+    transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+  .rot-pill:active { transform: translateX(-50%) scale(0.95); }
+  .rot-pill.mode-course { border-color: rgba(56, 189, 248, 0.85) !important; background: rgba(3, 105, 161, 0.82) !important; }
+  .rot-pill.mode-manual { border-color: rgba(251, 191, 36, 0.85) !important; background: rgba(180, 83, 9, 0.84) !important; }
+
+  /* Subtle, calm ski-glove zoom symbols */
+  .zoom-big button {
+    color: rgba(255, 255, 255, 0.56);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Refined translucent Recenter bar */
+  .recenter-btn {
+    bottom: calc(108px + var(--safe-bottom)) !important;
+    min-height: 64px !important;
+    border-radius: 20px !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.78) !important;
+    background: rgba(9, 13, 20, 0.60) !important;
+    backdrop-filter: blur(14px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    font-size: 20px !important;
+  }
+
+  /* Compact, razor-clean burnair-Go Bottom HUD (EXACT same compact height as v3.3.1!) */
+  .hud-flight {
+    padding: 6px calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left)) !important;
+    gap: 5px !important;
+    background: rgba(252, 253, 255, 0.92) !important;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 0.5px solid rgba(15, 23, 42, 0.14) !important;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.16) !important;
+  }
+  .hf-nums {
+    grid-template-columns: 1.06fr 0.94fr 0.96fr 1.12fr !important;
+  }
+  .hf-cell {
+    padding: 1px 5px !important;
+    border-right: 0.5px solid rgba(15, 23, 42, 0.10);
+  }
+  .hf-lbl {
+    font-size: 9px !important;
+    letter-spacing: 0.06em !important;
+    color: #64748b !important;
+  }
+  .hf-val {
+    font-size: 20.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em;
+    color: #090d14 !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .hf-val small { font-size: 10.5px !important; font-weight: 700 !important; color: #64748b !important; }
+  .hf-actions {
+    grid-template-columns: 1.42fr 1.02fr auto 40px 40px !important;
+    gap: 6px !important;
+  }
+  .hf-btn {
+    height: 36px !important; min-height: 36px !important;
+    border-radius: 10px !important;
+    font-size: 12.5px !important; font-weight: 800 !important;
+    border-width: 1px !important;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .hf-btn:active { transform: scale(0.96); }
+  .hf-btn.hf-ico { background: rgba(15, 23, 42, 0.05); border: 1px solid rgba(15, 23, 42, 0.12); font-size: 16px !important; }
+  .hf-btn.hf-map { background: rgba(2, 132, 199, 0.09); border: 1px solid rgba(2, 132, 199, 0.35); color: #0369a1; }
+  .hf-clock-pill {
+    height: 36px; padding: 0 8px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    font-size: 13px; font-weight: 800; color: #0f172a;
+  }
+
+  /* Clean 2-map grid (Satellit / Topo) */
+  #baseMapGrid { grid-template-columns: repeat(2, 1fr) !important; }
+
+  /* Native iOS Grouped Bottom Sheets */
+  .sheet {
+    background: linear-gradient(180deg, #0f172a 0%, #090e1a 100%) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding: 10px 14px calc(22px + var(--safe-bottom)) !important;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .sheet-title { font-size: 17.5px !important; font-weight: 800 !important; letter-spacing: -0.01em; }
+  .sheet-close {
+    width: 34px !important; height: 34px !important; border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.09) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    font-size: 15px !important; display: flex; align-items: center; justify-content: center;
+  }
+  .ios-card {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 11px 12px;
+    margin-bottom: 11px;
+  }
+  .ios-card-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ios-card-title .card-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* Flight Stats & IGC Export inside Settings */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .stat-box {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 6px 3px;
+    text-align: center;
+  }
+  .stat-k { font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-v { font-size: 12px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+  .btn-igc {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 8px;
+    border-radius: 11px;
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.18);
+    color: #ecfdf5;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-igc:active { transform: scale(0.98); background: rgba(16, 185, 129, 0.30); }
+
+  /* Safety-Locked SOS / Rega Emergency Card (ONLY inside Settings!) */
+  .sos-card {
+    background: linear-gradient(180deg, rgba(127, 29, 29, 0.20), rgba(15, 23, 42, 0.60));
+    border: 1px solid rgba(239, 68, 68, 0.34);
+  }
+  .sos-coords {
+    background: rgba(9, 13, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 11px;
+    padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #f1f5f9;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .sos-coords .sos-row { display: flex; justify-content: space-between; gap: 8px; }
+  .sos-coords .sos-k { color: #94a3b8; font-family: -apple-system, sans-serif; font-weight: 700; font-size: 11px; }
+  .sos-lock-btn {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(248, 113, 113, 0.55);
+    background: rgba(220, 38, 38, 0.16);
+    color: #fecaca;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .sos-lock-btn.unlocked {
+    border-color: #f87171;
+    background: rgba(220, 38, 38, 0.35);
+    color: #ffffff;
+  }
+  .sos-actions {
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 9px;
+  }
+  .sos-actions.open { display: flex; }
+  .sos-call-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .sos-btn {
+    min-height: 44px;
+    border-radius: 11px;
+    border: 1.5px solid #ef4444;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+    text-decoration: none;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer;
+  }
+  .sos-btn.sms {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: #f59e0b;
+    color: #fef3c7;
+  }
+  .sos-sat-info {
+    font-size: 11px;
+    line-height: 1.45;
+    color: #e2e8f0;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  /* Airspace Sheet Search & Filter Tabs */
+  .as-search-wrap { display: flex; gap: 6px; margin-bottom: 9px; }
+  .as-search-input {
+    flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+    border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.90); color: #f8fafc;
+    font-size: 13.5px; font-weight: 600; outline: none;
+  }
+  .as-search-input:focus { border-color: #38bdf8; }
+  .as-search-clear {
+    width: 40px; height: 40px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .as-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; }
+  .as-tab {
+    height: 36px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .as-tab.active { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #ffffff; }
+  .as-empty {
+    text-align: center; padding: 18px 10px; font-size: 12.5px;
+    color: #94a3b8; background: rgba(255, 255, 255, 0.03); border-radius: 12px;
+  }
+
 </style>
 </head>
 <body>
@@ -1019,8 +1289,19 @@
     <button class="sheet-close" data-close>✕</button>
   </div>
 
-  <div style="font-size:11px;color:#94a3b8;margin-bottom:10px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
+  <div style="font-size:11px;color:#94a3b8;margin-bottom:9px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.045);border:1px solid rgba(255,255,255,0.09);">
     ℹ️ Status 100% automatisch nach Schweizer Ortszeit (Europe/Zurich) &amp; DABS – alle Grenzen bleiben zur Sicherheit rot markiert.
+  </div>
+
+  <div class="as-search-wrap">
+    <input id="asSearchInput" class="as-search-input" type="search" placeholder="🔍 Luftraum suchen (z. B. Meiringen, Sion, Bern)…" autocomplete="off" spellcheck="false">
+    <button id="btnAsSearchClear" class="as-search-clear" type="button" title="Suche leeren">✕</button>
+  </div>
+  <div class="as-tabs" id="asFilterTabs">
+    <button class="as-tab active" data-asfilter="all" type="button">Alle</button>
+    <button class="as-tab" data-asfilter="active" type="button">🔴 Aktiv</button>
+    <button class="as-tab" data-asfilter="mil" type="button">✈️ Militär</button>
+    <button class="as-tab" data-asfilter="civil" type="button">🏢 Zivil</button>
   </div>
 
   <div id="airspaceList"></div>
@@ -1036,83 +1317,128 @@
   </div>
 </div>
 
-<!-- SHEET: KARTE & DEMO -->
+<!-- SHEET: EINSTELLUNGEN (v4.0.0 Minimalist iOS Grouped Cards) -->
 <div id="menuSheet" class="sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <div class="sheet-title">⚙️ Karte, Wind &amp; Demo-Flug</div>
+    <div class="sheet-title">⚙️ Einstellungen <span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:4px;">v4.0</span></div>
     <button class="sheet-close" data-close>✕</button>
   </div>
 
-  <div class="section-lbl">Vorflug-Ebenen (im Flug fix)</div>
-  <div class="layer-bar" id="preflightLayers">
-    <button id="togCable" class="layer-btn on cable"><span class="ico">⚡</span><span>Kabel</span></button>
-    <button id="togKk7" class="layer-btn on kk7"><span class="ico">🔥</span><span>kk7</span></button>
-    <button id="togWind" class="layer-btn on wind"><span class="ico">🌬️</span><span>Wind</span></button>
-    <button id="togAirspace" class="layer-btn on"><span class="ico">🛡️</span><span>Luftraum</span></button>
-    <button id="togTakeoffs" class="layer-btn"><span class="ico">⛰️</span><span>Start</span></button>
+  <!-- Card 1: Karte (nur Satellit & Topo, weltweit) & Ebenen -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>Karte &amp; Ebenen</span><span class="card-pill">CH + Welt</span></div>
+    <div class="seg-grid" id="baseMapGrid">
+      <button class="seg-btn active" data-base="sat">🛰️ Satellit</button>
+      <button class="seg-btn" data-base="topo">🗺️ Topo</button>
+    </div>
+    <div class="layer-bar" id="preflightLayers" style="margin-top:9px;">
+      <button id="togCable" class="layer-btn on cable"><span class="ico">⚡</span><span>Seile</span></button>
+      <button id="togKk7" class="layer-btn on kk7"><span class="ico">🔥</span><span>kk7</span></button>
+      <button id="togWind" class="layer-btn on wind"><span class="ico">🌬️</span><span>Wind</span></button>
+      <button id="togAirspace" class="layer-btn on"><span class="ico">🛡️</span><span>Luftraum</span></button>
+      <button id="togTakeoffs" class="layer-btn"><span class="ico">⛰️</span><span>Start</span></button>
+    </div>
+    <div style="margin-top:10px;font-size:11px;font-weight:700;color:#94a3b8;display:flex;justify-content:space-between;">
+      <span>🔥 kk7 Thermik-Deckkraft</span><span id="kk7OpacityLbl" style="color:#f8fafc;">65%</span>
+    </div>
+    <div class="slider-row" style="margin-top:6px;">
+      <span style="font-size:11px;color:#94a3b8;">0%</span>
+      <input id="kk7Opacity" type="range" min="0" max="100" value="65">
+      <span style="font-size:11px;color:#94a3b8;">100%</span>
+    </div>
   </div>
 
-  <div class="section-lbl">Flug &amp; Gerät</div>
-  <div class="seg-grid">
-    <button id="btnWake" class="seg-btn">☀️ Bildschirm wach</button>
-    <button id="btnWindRefresh" class="seg-btn" title="Live-Wind jetzt aktualisieren">
+  <!-- Card 2: Flugweg, Statistik & IGC-Export -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>📊 Flugweg &amp; .IGC-Export</span><span class="card-pill" id="statPtsPill">0 Pkt</span></div>
+    <div class="seg-grid">
+      <button id="btnTrackToggle" class="seg-btn active">〰️ Flugweg: EIN</button>
+      <button id="btnTrackClear" class="seg-btn">🗑️ Flugweg löschen</button>
+    </div>
+    <div class="track-legend" id="trackVarioLegend">
+      <span>🔵 Sinken</span>
+      <span class="grad-bar"></span>
+      <span>🩵 0</span>
+      <span>🟠🔴 Steigen</span>
+    </div>
+    <div class="stats-grid" id="flightStatsGrid">
+      <div class="stat-box"><div class="stat-k">Zeit</div><div class="stat-v" id="stDur">00:00</div></div>
+      <div class="stat-box"><div class="stat-k">Strecke</div><div class="stat-v" id="stDist">0.0 km</div></div>
+      <div class="stat-box"><div class="stat-k">Max H</div><div class="stat-v" id="stMaxAlt">—</div></div>
+      <div class="stat-box"><div class="stat-k">Max ↑</div><div class="stat-v" id="stMaxClimb">—</div></div>
+      <div class="stat-box"><div class="stat-k">Gewinn</div><div class="stat-v" id="stGain">+0 m</div></div>
+    </div>
+    <button id="btnExportIgc" class="btn-igc" type="button">⬇️ Flug als .IGC speichern</button>
+  </div>
+
+  <!-- Card 3: FLARM / FANET & Buddies -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>👥 FLARM / FANET &amp; Buddies</span><span class="card-pill">OGN Live · 12 s</span></div>
+    <div class="seg-grid">
+      <button id="btnOgnToggle" class="seg-btn">📡 FLARM / FANET: AUS</button>
+      <button id="btnBuddyOnly" class="seg-btn">⭐ Nur Buddies: AUS</button>
+    </div>
+    <div class="buddy-row">
+      <input id="buddyInput" class="buddy-input" type="text" placeholder="Buddy FLARM/FANET IDs oder Namen (z.B. 3E1234, Silvan)" autocomplete="off" spellcheck="false">
+      <button id="btnBuddySave" class="seg-btn" style="flex:0 0 auto;padding:8px 12px;">💾</button>
+    </div>
+    <div id="ognStatus" class="buddy-status">OGN Live-Traffic: AUS (direkt via Open Glider Network, 0% Bot-Verbrauch)</div>
+  </div>
+
+  <!-- Card 4: Safety-Locked SOS / Rega (Gletscher & Gelände) — NUR hier, nie auf dem Homescreen! -->
+  <div class="ios-card sos-card" id="sosCard">
+    <div class="ios-card-title"><span style="color:#fca5a5;">🆘 Notruf / Rega (Gletscher &amp; Gelände)</span><span class="card-pill" style="background:rgba(239,68,68,0.20);color:#fecaca;">Gesichert</span></div>
+    <div class="sos-coords" id="sosCoordsBox">
+      <div class="sos-row"><span class="sos-k">WGS84</span><span id="sosWgs84">GPS nicht aktiv</span></div>
+      <div class="sos-row"><span class="sos-k">DMS</span><span id="sosDms">—</span></div>
+      <div class="sos-row"><span class="sos-k">CH LV95</span><span id="sosLv95">—</span></div>
+      <div class="sos-row"><span class="sos-k">Höhe / Genauigkeit</span><span id="sosAltAcc">—</span></div>
+    </div>
+    <button id="btnCopySosCoords" class="seg-btn" type="button" style="width:100%;margin-top:7px;">📋 Koordinaten kopieren</button>
+    <button id="btnSosUnlock" class="sos-lock-btn" type="button">🔒 Notruf-Tasten entsperren (15 s)</button>
+    <div id="sosActionsPanel" class="sos-actions">
+      <div class="sos-call-grid">
+        <a id="btnSosRega" class="sos-btn" href="tel:1414">📞 Rega 1414</a>
+        <a id="btnSos112" class="sos-btn" href="tel:112">📞 Notruf 112</a>
+      </div>
+      <a id="btnSosSms" class="sos-btn sms" href="sms:1414">💬 Notruf-SMS mit GPS-Position</a>
+      <div class="sos-sat-info">
+        <strong>🛰️ iPhone Satelliten-Notruf (ohne Mobilfunknetz):</strong><br>
+        Safari-WebApps können das Apple-Satellitenmodem aus Sicherheitsgründen nicht direkt auslösen.<br>
+        <strong>Ohne Netz auf dem Gletscher:</strong> <em>Seitentaste + Lautstärketaste gedrückt halten → Notruf SOS via Satellit</em>, dann deine Koordinaten oben durchgeben.
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 5: Gerät, Gebiete & Demo -->
+  <div class="ios-card">
+    <div class="ios-card-title"><span>Gerät, Gebiete &amp; Demo</span><span class="card-pill">Akku-Sparmodus</span></div>
+    <div class="seg-grid" style="grid-template-columns:repeat(3,1fr);">
+      <button id="btnWake" class="seg-btn">☀️ Wach</button>
+      <button id="btnWindRefresh" class="seg-btn" title="Live-Wind jetzt aktualisieren">
         <span class="spin-ico">🔄</span> <span id="windTime">--:--</span>
       </button>
-    <button id="btnGpsStop" class="seg-btn">📍 GPS stoppen</button>
-    <button id="btnTrackToggle" class="seg-btn active">〰️ Flugweg: EIN</button>
-    <button id="btnTrackClear" class="seg-btn">🗑️ Flugweg löschen</button>
-  </div>
-  <div class="track-legend" id="trackVarioLegend">
-    <span>🔵 Sinken</span>
-    <span class="grad-bar"></span>
-    <span>🩵 0</span>
-    <span>🟠🔴 Steigen</span>
-  </div>
-
-  <div class="section-lbl">Hintergrundkarte</div>
-  <div class="seg-grid" id="baseMapGrid">
-    <button class="seg-btn active" data-base="sat">🛰️ Satellit</button>
-    <button class="seg-btn" data-base="segel">✈️ BAZL Segelflug</button>
-    <button class="seg-btn" data-base="pixel">🗺️ Swisstopo</button>
+      <button id="btnGpsStop" class="seg-btn">📍 GPS aus</button>
+    </div>
+    <div class="seg-grid" style="margin-top:8px;">
+      <button class="seg-btn" data-jump="46.686,7.863,13">Interlaken / Harder</button>
+      <button class="seg-btn" data-jump="46.624,8.041,13">Grindelwald</button>
+      <button class="seg-btn" data-jump="46.979,8.252,12">Luzern / Pilatus</button>
+      <button class="seg-btn" data-jump="46.821,8.410,12">Engelberg</button>
+      <button class="seg-btn" data-jump="46.405,8.134,12">Fiesch / Wallis</button>
+      <button class="seg-btn" data-jump="45.923,6.869,12">Chamonix (Welt)</button>
+    </div>
+    <button id="btnDemoFlight" class="btn-action" style="margin-top:9px;">🪂 Demo-Flug starten (Hardergrat → Meiringen)</button>
   </div>
 
-  <div class="section-lbl">👥 FLARM / FANET &amp; Buddies (OGN Live)</div>
-  <div class="seg-grid">
-    <button id="btnOgnToggle" class="seg-btn">📡 FLARM / FANET: AUS</button>
-    <button id="btnBuddyOnly" class="seg-btn">⭐ Nur Buddies: AUS</button>
-  </div>
-  <div class="buddy-row">
-    <input id="buddyInput" class="buddy-input" type="text" placeholder="Buddy FLARM/FANET IDs oder Namen (z.B. 3E1234, Silvan)" autocomplete="off" spellcheck="false">
-    <button id="btnBuddySave" class="seg-btn" style="flex:0 0 auto;padding:8px 12px;">💾</button>
-  </div>
-  <div id="ognStatus" class="buddy-status">OGN Live-Traffic: AUS (direkt via Open Glider Network, 0% Bot-Verbrauch)</div>
-
-  <div class="section-lbl">kk7 Thermik-Deckkraft (<span id="kk7OpacityLbl">65%</span>)</div>
-  <div class="slider-row">
-    <span style="font-size:12px;color:#94a3b8;">0%</span>
-    <input id="kk7Opacity" type="range" min="0" max="100" value="65">
-    <span style="font-size:12px;color:#94a3b8;">100%</span>
-  </div>
-
-  <div class="section-lbl">Schnellsprung Fluggebiet</div>
-  <div class="seg-grid">
-    <button class="seg-btn" data-jump="46.686,7.863,12">Interlaken / Harder</button>
-    <button class="seg-btn" data-jump="46.979,8.252,11">Luzern / Pilatus</button>
-    <button class="seg-btn" data-jump="46.821,8.410,12">Engelberg</button>
-    <button class="seg-btn" data-jump="46.233,7.360,11">Wallis / Sion</button>
-  </div>
-
-  <div class="section-lbl">Test am Boden (Sofa-Modus)</div>
-  <button id="btnDemoFlight" class="btn-action">🪂 Demo-Flug starten (Hardergrat → Meiringen)</button>
-
-  <div id="windStatsInfo" style="margin-top:12px;font-size:11px;color:#cbd5e1;line-height:1.45;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;">
+  <div id="windStatsInfo" style="margin-top:4px;font-size:11px;color:#cbd5e1;line-height:1.45;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:12px;">
     Windstationen: werden geladen…
   </div>
 
-  <div style="margin-top:10px;font-size:11px;color:#94a3b8;line-height:1.45;">
-    <strong>Datenquellen:</strong> Lufträume 1:1: <strong>SHV/FSVL Airspace API v2</strong> (279 offizielle CH-Lufträume inkl. CTR, TMA, FIZ, RMZ, AWY, Rega/Heliport- &amp; Flugplatz-Zonen, LSR/LSD) · BAZL Segelflugkarte WMTS (<code>ch.bazl.segelflugkarte</code>) · Heliports/Rega/GLP: BAZL · Swisstopo WMTS · BAZL Kabel WMS (<code>ch.bazl.luftfahrthindernis</code>) · thermal.kk7.ch · MeteoSwiss (alle CH-Stationen) + winds.mobi (Holfuy, SLF/IMIS Hochgebirge, Pioupiou, Windline; Auto-Refresh alle 5 Min · 1-Tap 🔄).<br>
-    <strong>Hinweis:</strong> Akustische Kabel-/Luftraumwarnungen bleiben auf dem XC Tracer; diese Karte dient als visuelle Orientierung im Vordergrund.
+  <div style="margin-top:8px;font-size:10.5px;color:#94a3b8;line-height:1.45;">
+    <strong>Datenquellen:</strong> SHV/FSVL Airspace API v2 (279 CH-Lufträume) · BAZL 10'881 Seile · Swisstopo + Esri World Imagery + OpenTopoMap · thermal.kk7.ch · MeteoSwiss + winds.mobi · OGN FLARM/FANET.<br>
+    <strong>Hinweis:</strong> Vario, Gleitzahl &amp; akustische Warnungen bleiben auf dem XC Tracer; diese Karte dient als ruhige visuelle Tracking- &amp; Flugkarte.
   </div>
 </div>
 
@@ -1151,7 +1477,7 @@
   </div>
   <div class="hf-actions">
     <button id="btnAirspacePill" class="hf-btn hf-as" title="Lufträume &amp; DABS (automatisch)">🛡️ <span id="asActiveBadge2">0</span> <span id="asActiveTxt">aktiv</span></button>
-    <button id="btnQuickMap" class="hf-btn hf-map" title="Karte wechseln: Satellit / BAZL Segelflugkarte">🛰️ Sat</button>
+    <button id="btnQuickMap" class="hf-btn hf-map" title="Karte wechseln: Satellit / Topo">🛰️ Sat</button>
     <div class="hf-clock-pill" id="clockVal">--:--</div>
     <button id="btnCenter2" class="hf-btn hf-ico" title="GPS starten / Zentrieren">🎯</button>
     <button id="btnMenu2" class="hf-btn hf-ico" title="Vorflug-Menü">⚙️</button>
@@ -1265,27 +1591,45 @@
   });
   window.__map = map;
 
-  const baseLayers = {
-    pixel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", {
-      maxZoom: 18,
+  // v4.0.0: ONLY 2 clean worldwide basemaps — Satellit (CH Swisstopo + Esri Welt) & Topo (CH Swisstopo + OpenTopoMap Welt)
+  const CH_BOUNDS = [[45.75, 5.85], [47.85, 10.60]];
+  const worldUnderlays = {
+    sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxNativeZoom: 18,
+      maxZoom: 19,
+      zIndex: 1,
       updateInterval: 350,
-      attribution: "© swisstopo"
+      attribution: "© Esri World Imagery"
     }),
-    sat: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg", {
+    topo: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxNativeZoom: 17,
       maxZoom: 18,
+      zIndex: 1,
       updateInterval: 350,
-      attribution: "© swisstopo"
-    }),
-    segel: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png", {
-      maxNativeZoom: 15,
-      maxZoom: 18,
-      updateInterval: 350,
-      attribution: "© BAZL / swisstopo"
+      attribution: "© OpenTopoMap (CC-BY-SA)"
     })
   };
-  let currentBase = "sat"; // v2.3: beim Start IMMER Satellit (Swisstopo swissimage)
+  const baseLayers = {
+    sat: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg", {
+      maxZoom: 18,
+      bounds: CH_BOUNDS,
+      zIndex: 2,
+      updateInterval: 350,
+      attribution: "© swisstopo"
+    }),
+    topo: L.tileLayer("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", {
+      maxZoom: 18,
+      bounds: CH_BOUNDS,
+      zIndex: 2,
+      updateInterval: 350,
+      attribution: "© swisstopo"
+    })
+  };
+  let currentBase = "sat";
   try { localStorage.removeItem("flugkarte_base"); localStorage.removeItem("flugkarte_basemap"); } catch {}
+  worldUnderlays.sat.addTo(map);
   baseLayers.sat.addTo(map);
+  window.__isWorldUnderlayActive = (k) => map.hasLayer(worldUnderlays[k || currentBase]);
 
   const kk7Layer = L.tileLayer("https://thermal.kk7.ch/tiles/thermals_all_all/{z}/{x}/{y}.png", {
     tms: true,
@@ -1809,6 +2153,9 @@
     updateAirspaceLabels();
   }
 
+  let asSearchQuery = "";
+  let asFilterTab = "all";
+
   function renderAirspaceSheet() {
     const stamp = document.getElementById("dabsStamp");
     if (asState.updatedAt) {
@@ -1820,8 +2167,10 @@
 
     const list = document.getElementById("airspaceList");
     list.innerHTML = "";
+    const q = (asSearchQuery || "").trim().toLowerCase();
     const groups = [["ctr", "Kontrollzonen (CTR)"], ["fiz", "FIZ / RMZ"], ["rmz", ""], ["heliport", "Heliport- & Rega-Schutzzonen (SHV 1:1)"], ["airfield", "Flugplatz-Schutzzonen (SHV 1:1)"], ["tma", "TMA-Sektoren (SHV 1:1)"], ["awy", "Airways (AWY)"], ["lsr", "Aktive LSR / LSD (DABS)"]];
     let lastHeader = "";
+    let shownCount = 0;
     const sorted = AIRSPACES.slice().sort((x, y) => {
       const o = { ctr: 0, fiz: 1, rmz: 2, heliport: 3, airfield: 4, tma: 5, awy: 6, lsr: 7, lsd: 7 };
       return o[x.kind] - o[y.kind] || x.short.localeCompare(y.short);
@@ -1829,6 +2178,27 @@
     for (const a of sorted) {
       const isLsrRow = a.kind === "lsr" || a.kind === "lsd";
       if (isLsrRow && !isLsrActiveToday(a)) continue;
+
+      let isActive = isLsrRow ? true : (a.toggleable ? !!asState.activeMap[a.id] : true);
+      let hxLabel = false;
+      let statusReason = isLsrRow ? (lsrTodayInfo(a) || "DABS aktiv") : "";
+      let cls = isLsrRow ? "lsr" : scheduleClass(a);
+      if (!isLsrRow && ["ctr", "tma", "fiz", "rmz"].includes(a.kind)) {
+        const det = airspaceDetail(a);
+        hxLabel = det.status === "hx";
+        isActive = det.status === "active";
+        statusReason = det.reason || "";
+        cls = det.cls || cls;
+      }
+
+      if (asFilterTab === "active" && !isActive) continue;
+      if (asFilterTab === "mil" && cls !== "mil") continue;
+      if (asFilterTab === "civil" && cls !== "civil" && cls !== "h24") continue;
+      if (q) {
+        const hay = (a.name + " " + a.short + " " + a.type + " " + a.id + " " + statusReason).toLowerCase();
+        if (!hay.includes(q)) continue;
+      }
+
       const hdr = (groups.find((g) => g[0] === a.kind) || [])[1];
       if (hdr && hdr !== lastHeader) {
         const h = document.createElement("div");
@@ -1836,15 +2206,6 @@
         h.textContent = hdr;
         list.appendChild(h);
         lastHeader = hdr;
-      }
-      let isActive = isLsrRow ? true : (a.toggleable ? !!asState.activeMap[a.id] : true);
-      let hxLabel = false;
-      let statusReason = isLsrRow ? (lsrTodayInfo(a) || "DABS aktiv") : "";
-      if (!isLsrRow && ["ctr", "tma", "fiz", "rmz"].includes(a.kind)) {
-        const det = airspaceDetail(a);
-        hxLabel = det.status === "hx";
-        isActive = det.status === "active";
-        statusReason = det.reason || "";
       }
       const row = document.createElement("div");
       row.className = "as-row";
@@ -1878,8 +2239,29 @@
       row.appendChild(info);
       row.appendChild(badge);
       list.appendChild(row);
+      shownCount++;
+    }
+    if (shownCount === 0) {
+      const empty = document.createElement("div");
+      empty.className = "as-empty";
+      empty.textContent = q ? 'Keine Lufträume für „' + asSearchQuery + '“ gefunden.' : "Keine Lufträume in diesem Filter.";
+      list.appendChild(empty);
     }
   }
+
+  (function wireAirspaceSearchAndTabs() {
+    const inp = document.getElementById("asSearchInput");
+    const clr = document.getElementById("btnAsSearchClear");
+    if (inp) inp.addEventListener("input", () => { asSearchQuery = inp.value; renderAirspaceSheet(); });
+    if (clr && inp) clr.addEventListener("click", () => { inp.value = ""; asSearchQuery = ""; renderAirspaceSheet(); inp.focus(); });
+    document.querySelectorAll("#asFilterTabs .as-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        asFilterTab = btn.getAttribute("data-asfilter") || "all";
+        document.querySelectorAll("#asFilterTabs .as-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        renderAirspaceSheet();
+      });
+    });
+  })();
 
   // ===== LSR / LSD: only those active today according to dabs-today.json =====
   function lsrCodeOf(s) {
@@ -2473,8 +2855,249 @@
     showToast("🗑️ Flugweg gelöscht");
   };
 
+  // ===== v4.0.0 LIVE FLIGHT STATS, .IGC EXPORT & SAFETY-LOCKED SOS / REGA (INSIDE SETTINGS) =====
+  let sosLat = null, sosLon = null, sosAltM = null, sosAccM = null;
+  let sosUnlockTimer = null, sosCountdownInt = null, sosUnlockedUntil = 0;
+
+  function toDms(deg, isLat) {
+    const hemi = isLat ? (deg >= 0 ? "N" : "S") : (deg >= 0 ? "E" : "W");
+    const abs = Math.abs(deg);
+    const d = Math.floor(abs);
+    const mFloat = (abs - d) * 60;
+    const m = Math.floor(mFloat);
+    const s = ((mFloat - m) * 60).toFixed(1);
+    return d + "°" + String(m).padStart(2, "0") + "'" + s.padStart(4, "0") + '"' + hemi;
+  }
+
+  // Official Swisstopo approximate WGS84 -> CH1903+ / LV95 conversion (~1 m accuracy across Switzerland)
+  function wgs84ToLv95(lat, lon) {
+    if (lat < 45.5 || lat > 48.1 || lon < 5.7 || lon > 10.8) return null;
+    const phi = (lat * 3600 - 169028.66) / 10000;
+    const lam = (lon * 3600 - 26782.5) / 10000;
+    const E = 2600072.37 + 211455.93 * lam - 10938.51 * lam * phi - 0.36 * lam * phi * phi - 44.54 * lam * lam * lam;
+    const N = 1200147.07 + 308807.95 * phi + 3745.25 * lam * lam + 76.63 * phi * phi - 194.56 * lam * lam * phi + 119.79 * phi * phi * phi;
+    return "E " + Math.round(E).toLocaleString("de-CH") + " / N " + Math.round(N).toLocaleString("de-CH");
+  }
+
+  function updateSosUI() {
+    const lat = sosLat != null ? sosLat : (gliderMarker ? gliderMarker.getLatLng().lat : null);
+    const lon = sosLon != null ? sosLon : (gliderMarker ? gliderMarker.getLatLng().lng : null);
+    const wgsEl = document.getElementById("sosWgs84");
+    const dmsEl = document.getElementById("sosDms");
+    const lvEl = document.getElementById("sosLv95");
+    const altEl = document.getElementById("sosAltAcc");
+    const smsBtn = document.getElementById("btnSosSms");
+    if (!wgsEl) return;
+
+    if (lat == null || lon == null || !isFinite(lat) || !isFinite(lon)) {
+      const c = map.getCenter();
+      wgsEl.textContent = c.lat.toFixed(5) + ", " + c.lng.toFixed(5) + " (Karte)";
+      dmsEl.textContent = toDms(c.lat, true) + " " + toDms(c.lng, false);
+      lvEl.textContent = wgs84ToLv95(c.lat, c.lng) || "Ausserhalb CH";
+      altEl.textContent = "GPS starten für Live-Position";
+      if (smsBtn) {
+        const body = "NOTRUF / SOS! Kartenposition: " + c.lat.toFixed(5) + ", " + c.lng.toFixed(5) + " https://maps.google.com/?q=" + c.lat.toFixed(5) + "," + c.lng.toFixed(5);
+        smsBtn.href = "sms:1414?&body=" + encodeURIComponent(body);
+      }
+      return;
+    }
+
+    const lv = wgs84ToLv95(lat, lon);
+    wgsEl.textContent = lat.toFixed(5) + ", " + lon.toFixed(5);
+    dmsEl.textContent = toDms(lat, true) + " " + toDms(lon, false);
+    lvEl.textContent = lv || "Ausserhalb CH";
+    const altTxt = sosAltM != null && isFinite(sosAltM) ? fmtAlt(sosAltM) + " m ü.M." : "—";
+    const accTxt = sosAccM != null && isFinite(sosAccM) ? "±" + Math.round(sosAccM) + " m" : "—";
+    altEl.textContent = altTxt + " · " + accTxt;
+
+    if (smsBtn) {
+      const body = "NOTRUF / SOS! Position: " + lat.toFixed(5) + ", " + lon.toFixed(5) +
+        (lv ? " (LV95 " + lv + ")" : "") +
+        " | Höhe: " + altTxt +
+        " | https://maps.google.com/?q=" + lat.toFixed(5) + "," + lon.toFixed(5);
+      smsBtn.href = "sms:1414?&body=" + encodeURIComponent(body);
+    }
+  }
+
+  function lockSosPanel() {
+    clearTimeout(sosUnlockTimer);
+    clearInterval(sosCountdownInt);
+    sosUnlockTimer = null;
+    sosCountdownInt = null;
+    sosUnlockedUntil = 0;
+    const panel = document.getElementById("sosActionsPanel");
+    const btn = document.getElementById("btnSosUnlock");
+    if (panel) panel.classList.remove("open");
+    if (btn) {
+      btn.classList.remove("unlocked");
+      btn.textContent = "🔒 Notruf-Tasten entsperren (15 s)";
+    }
+  }
+
+  (function wireSosControls() {
+    const btnUnlock = document.getElementById("btnSosUnlock");
+    const panel = document.getElementById("sosActionsPanel");
+    const btnCopy = document.getElementById("btnCopySosCoords");
+    if (btnUnlock && panel) {
+      btnUnlock.onclick = () => {
+        if (panel.classList.contains("open")) {
+          lockSosPanel();
+          return;
+        }
+        updateSosUI();
+        panel.classList.add("open");
+        btnUnlock.classList.add("unlocked");
+        sosUnlockedUntil = Date.now() + 15000;
+        const tick = () => {
+          const left = Math.max(0, Math.ceil((sosUnlockedUntil - Date.now()) / 1000));
+          if (left <= 0) { lockSosPanel(); return; }
+          btnUnlock.textContent = "🔓 Entsperrt (" + left + " s) – tippen zum Sperren";
+        };
+        tick();
+        sosCountdownInt = setInterval(tick, 1000);
+        sosUnlockTimer = setTimeout(lockSosPanel, 15000);
+      };
+    }
+    if (btnCopy) {
+      btnCopy.onclick = async () => {
+        updateSosUI();
+        const wgs = document.getElementById("sosWgs84")?.textContent || "";
+        const dms = document.getElementById("sosDms")?.textContent || "";
+        const lv = document.getElementById("sosLv95")?.textContent || "";
+        const alt = document.getElementById("sosAltAcc")?.textContent || "";
+        const txt = "GPS: " + wgs + " | DMS: " + dms + " | LV95: " + lv + " | " + alt;
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("📋 Koordinaten kopiert");
+        } catch {
+          showToast("Koordinaten oben markierbar");
+        }
+      };
+    }
+  })();
+
+  function computeFlightStats() {
+    const n = liveTrackPts.length;
+    if (n === 0) return { points: 0, durSec: 0, distKm: 0, maxAltM: null, maxClimbMs: null, gainM: 0 };
+    let distM = 0, maxAlt = -Infinity, gainM = 0, maxClimb = -Infinity;
+    const hist = [];
+    for (let i = 0; i < n; i++) {
+      const pt = liveTrackPts[i];
+      if (pt[2] != null && isFinite(pt[2]) && pt[2] > maxAlt) maxAlt = pt[2];
+      if (i > 0) {
+        const prev = liveTrackPts[i - 1];
+        distM += map.distance([prev[0], prev[1]], [pt[0], pt[1]]);
+        if (prev[2] != null && pt[2] != null && pt[2] > prev[2]) gainM += (pt[2] - prev[2]);
+        const v = computeSegmentVario(prev, pt, hist);
+        if (v != null && isFinite(v) && v > maxClimb) maxClimb = v;
+      }
+    }
+    const ts0 = liveTrackPts[0][3], ts1 = liveTrackPts[n - 1][3];
+    const durSec = (ts0 != null && ts1 != null && ts1 > ts0) ? Math.round((ts1 - ts0) / 1000) : 0;
+    return {
+      points: n,
+      durSec,
+      distKm: distM / 1000,
+      maxAltM: maxAlt > -Infinity ? Math.round(maxAlt) : null,
+      maxClimbMs: maxClimb > -Infinity ? maxClimb : null,
+      gainM: Math.round(gainM)
+    };
+  }
+
+  function fmtDurShort(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + " h";
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function updateFlightStatsUI() {
+    const st = computeFlightStats();
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set("statPtsPill", st.points + " Pkt");
+    set("stDur", fmtDurShort(st.durSec));
+    set("stDist", st.distKm.toFixed(1) + " km");
+    set("stMaxAlt", st.maxAltM != null ? fmtAlt(st.maxAltM) + " m" : "—");
+    set("stMaxClimb", st.maxClimbMs != null ? (st.maxClimbMs >= 0 ? "+" : "") + st.maxClimbMs.toFixed(1) : "—");
+    set("stGain", "+" + fmtAlt(st.gainM) + " m");
+  }
+
+  function fmtIgcCoord(deg, isLat) {
+    const abs = Math.abs(deg);
+    const d = Math.floor(abs);
+    const min = (abs - d) * 60;
+    const mInt = Math.floor(min);
+    const mFrac = Math.round((min - mInt) * 1000);
+    const hemi = isLat ? (deg >= 0 ? "N" : "S") : (deg >= 0 ? "E" : "W");
+    const dStr = String(d).padStart(isLat ? 2 : 3, "0");
+    return dStr + String(mInt).padStart(2, "0") + String(Math.min(999, mFrac)).padStart(3, "0") + hemi;
+  }
+
+  function buildIgcString() {
+    if (!liveTrackPts.length) return "";
+    const firstTs = liveTrackPts[0][3] || Date.now();
+    const d0 = new Date(firstTs);
+    const dd = String(d0.getUTCDate()).padStart(2, "0");
+    const mm = String(d0.getUTCMonth() + 1).padStart(2, "0");
+    const yy = String(d0.getUTCFullYear()).slice(-2);
+    const out = [
+      "AXFK001Flugkarte iPhone v4.0.0",
+      "HFDTE" + dd + mm + yy,
+      "HFPLTPILOTINCHARGE:Silvan Amacher",
+      "HFGTYGLIDERTYPE:Paraglider",
+      "HFDTM100GPSDATUM:WGS-84",
+      "HFRFWFIRMWAREVERSION:4.0.0",
+      "HFRHWHARDWAREVERSION:iPhone WebApp"
+    ];
+    for (let i = 0; i < liveTrackPts.length; i++) {
+      const pt = liveTrackPts[i];
+      const dt = new Date(pt[3] || (firstTs + i * 5000));
+      const hhmmss = String(dt.getUTCHours()).padStart(2, "0") +
+        String(dt.getUTCMinutes()).padStart(2, "0") +
+        String(dt.getUTCSeconds()).padStart(2, "0");
+      const latStr = fmtIgcCoord(pt[0], true);
+      const lonStr = fmtIgcCoord(pt[1], false);
+      const altInt = pt[2] != null && isFinite(pt[2]) ? Math.max(0, Math.min(99999, Math.round(pt[2]))) : 0;
+      const altStr = String(altInt).padStart(5, "0");
+      out.push("B" + hhmmss + latStr + lonStr + "A00000" + altStr);
+    }
+    return out.join("\r\n") + "\r\n";
+  }
+  window.__computeFlightStats = computeFlightStats;
+  window.__buildIgcString = buildIgcString;
+
+  const btnExportIgc = document.getElementById("btnExportIgc");
+  if (btnExportIgc) btnExportIgc.onclick = () => {
+    if (liveTrackPts.length < 2) {
+      showToast("Noch kein Flugweg zum Exportieren (mind. 2 Punkte)");
+      return;
+    }
+    const igc = buildIgcString();
+    const now = new Date();
+    const fname = "Flugkarte_" + now.toLocaleDateString("sv-SE", { timeZone: "Europe/Zurich" }) + "_" +
+      now.toLocaleTimeString("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" }).replace(":", "") + ".igc";
+    const blob = new Blob([igc], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    showToast("✅ IGC exportiert (" + liveTrackPts.length + " Punkte)");
+  };
+
   function updateGliderOnMap(lat, lon, headingDeg, accuracyM, altM, tsMs) {
+    sosLat = lat;
+    sosLon = lon;
+    if (altM != null && isFinite(altM)) sosAltM = altM;
+    if (accuracyM != null && isFinite(accuracyM)) sosAccM = accuracyM;
     recordLiveTrackPoint(lat, lon, altM, tsMs);
+    if (menuSheet && menuSheet.classList.contains("open")) {
+      updateSosUI();
+      updateFlightStatsUI();
+    }
     const h = headingDeg != null && !isNaN(headingDeg) ? headingDeg : lastHeading;
     if (!gliderMarker) {
       gliderMarker = L.marker([lat, lon], { icon: makeGliderIcon(0), zIndexOffset: 1000 }).addTo(map);
@@ -2815,9 +3438,14 @@
     backdrop.classList.remove("open");
     airspaceSheet.classList.remove("open");
     menuSheet.classList.remove("open");
+    if (typeof lockSosPanel === "function") lockSosPanel();
   }
   function openSheet(sheetEl) {
     closeAllSheets();
+    if (sheetEl === menuSheet) {
+      if (typeof updateFlightStatsUI === "function") updateFlightStatsUI();
+      if (typeof updateSosUI === "function") updateSosUI();
+    }
     backdrop.classList.add("open");
     sheetEl.classList.add("open");
   }
@@ -2881,16 +3509,21 @@
   bindLayerToggle("togTakeoffs", takeoffGroup, "Startplätze");
 
   function setBaseMap(key) {
+    if (key === "pixel" || key === "segel") key = "topo";
     if (!baseLayers[key]) return;
     if (key !== currentBase) {
-      map.removeLayer(baseLayers[currentBase]);
+      if (map.hasLayer(baseLayers[currentBase])) map.removeLayer(baseLayers[currentBase]);
+      if (worldUnderlays[currentBase] && map.hasLayer(worldUnderlays[currentBase])) map.removeLayer(worldUnderlays[currentBase]);
+      if (worldUnderlays[key]) {
+        worldUnderlays[key].addTo(map);
+        worldUnderlays[key].bringToBack();
+      }
       baseLayers[key].addTo(map);
-      baseLayers[key].bringToBack();
       currentBase = key;
     }
     document.querySelectorAll("#baseMapGrid [data-base]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-base") === key));
     const qm = document.getElementById("btnQuickMap");
-    if (qm) qm.textContent = key === "segel" ? "🗺️ BAZL" : "🛰️ Sat";
+    if (qm) qm.textContent = key === "topo" ? "🗺️ Topo" : "🛰️ Sat";
   }
   window.__setBaseMap = setBaseMap;
   window.__getBaseMap = () => currentBase;
@@ -3419,9 +4052,9 @@
     const btnQuickMap = document.getElementById("btnQuickMap");
     if (btnQuickMap) {
       btnQuickMap.addEventListener("click", () => {
-        const nextKey = currentBase === "segel" ? "sat" : "segel";
+        const nextKey = currentBase === "topo" ? "sat" : "topo";
         setBaseMap(nextKey);
-        showToast(nextKey === "segel" ? "🗺️ BAZL Segelflugkarte" : "🛰️ Swisstopo Satellit");
+        showToast(nextKey === "topo" ? "🗺️ Topo-Karte (CH + Welt)" : "🛰️ Satellit (CH + Welt)");
       });
     }
     function degToCard(d) {
