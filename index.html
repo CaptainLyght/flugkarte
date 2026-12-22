@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Flugkarte">
 <meta name="theme-color" content="#090d14">
 <meta name="referrer" content="no-referrer">
-<title>Flugkarte iPhone v4.0.0 – Minimalist Flight Map</title>
+<link rel="manifest" href="./manifest.json">
+<title>Flugkarte iPhone v4.1.0 – Minimalist Offline Flight Map</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d14'/%3E%3Cpath d='M32 10L50 50L32 40L14 50Z' fill='%2338bdf8'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d14'/%3E%3Cpath d='M90 28L142 138L90 112L38 138Z' fill='%2338bdf8' stroke='%23ffffff' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -731,7 +733,7 @@
     text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  /* ===== v2.4 burnair Go style ===== */
+  /* ===== v2.4 Minimalist Flight Map style ===== */
   .leaflet-control-attribution { margin-bottom: calc(128px + var(--safe-bottom)) !important; }
   /* v3.2.0: Giant separated ski-glove zoom zones with clean center corridor for KURS ↑ pill */
   .zoom-big {
@@ -960,7 +962,7 @@
   }
 
 
-  /* ===== v4.0.0 MINIMALIST BURNAIR-GO / APPLE MAPS GLASS POLISH ===== */
+  /* ===== v4.0.0 MINIMALIST GLASS HUD POLISH ===== */
   html, body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -1001,7 +1003,7 @@
     font-size: 20px !important;
   }
 
-  /* Compact, razor-clean burnair-Go Bottom HUD (EXACT same compact height as v3.3.1!) */
+  /* Compact, razor-clean Bottom HUD */
   .hud-flight {
     padding: 6px calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left)) !important;
     gap: 5px !important;
@@ -1229,6 +1231,168 @@
     color: #94a3b8; background: rgba(255, 255, 255, 0.03); border-radius: 12px;
   }
 
+
+  /* ===== v4.1.0 ULTRA-MINIMALIST HUD, INLINE POLYGON AIRSPACE LABELS & MINIMAL SETTINGS ===== */
+  .hf-actions {
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .hf-clock-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  /* Direct inline airspace labels inside map polygons (Name + Status + MSL/AGL) */
+  .as-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 3px 7px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    text-transform: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  .as-pill .as-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 900;
+  }
+  .as-pill .as-st {
+    font-size: 8.5px;
+    font-weight: 900;
+    padding: 1px 4px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .as-pill .as-sub {
+    font-size: 8.5px;
+    font-weight: 700;
+    opacity: 0.94;
+    font-variant-numeric: tabular-nums;
+  }
+  .as-pill .as-agl {
+    font-size: 8px;
+    font-weight: 700;
+    opacity: 0.88;
+    font-variant-numeric: tabular-nums;
+  }
+  .as-pill.active {
+    background: rgba(185, 28, 28, 0.92);
+    color: #ffffff;
+    border: 1.5px solid #ffffff;
+  }
+  .as-pill.active .as-st {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+  .as-pill.inactive {
+    background: rgba(15, 23, 42, 0.82);
+    color: #f8fafc;
+    border: 1.5px solid rgba(220, 38, 38, 0.78);
+  }
+  .as-pill.inactive .as-st {
+    background: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+  }
+  .as-pill.hx {
+    background: rgba(15, 23, 42, 0.86);
+    color: #fef3c7;
+    border: 1.5px solid #f59e0b;
+  }
+  .as-pill.hx .as-st {
+    background: rgba(245, 158, 11, 0.26);
+    color: #fde68a;
+  }
+  .as-pill.tma {
+    padding: 2.5px 6px;
+  }
+  .as-pill.compact {
+    padding: 2px 5px;
+    border-width: 1.25px;
+  }
+  .as-pill.compact .as-sub,
+  .as-pill.compact .as-agl {
+    display: none;
+  }
+
+  /* Minimalist Settings kk7 single toggle & subtle utility footer */
+  .kk7-toggle-btn {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    font-size: 13.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .kk7-toggle-btn.on {
+    background: rgba(249, 115, 22, 0.22);
+    border-color: rgba(249, 115, 22, 0.65);
+    color: #ffedd5;
+  }
+  .kk7-pill-state {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+  }
+  .kk7-toggle-btn.on .kk7-pill-state {
+    background: #f97316;
+    color: #090d14;
+  }
+  .settings-footer-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .util-mini-btn {
+    padding: 7px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .util-mini-btn:active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+  }
+  .util-mini-btn.stop {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+  }
 </style>
 </head>
 <body>
@@ -1317,78 +1481,49 @@
   </div>
 </div>
 
-<!-- SHEET: EINSTELLUNGEN (v4.0.0 Minimalist iOS Grouped Cards) -->
+<!-- SHEET: EINSTELLUNGEN (v4.1.0 Ultra-Minimalist: 4 Essential Cards) -->
 <div id="menuSheet" class="sheet">
   <div class="sheet-handle"></div>
   <div class="sheet-head">
-    <div class="sheet-title">⚙️ Einstellungen <span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:4px;">v4.0</span></div>
+    <div class="sheet-title">⚙️ Einstellungen <span style="font-size:11px;font-weight:700;color:#38bdf8;margin-left:4px;">v4.1</span></div>
     <button class="sheet-close" data-close>✕</button>
   </div>
 
-  <!-- Card 1: Karte (nur Satellit & Topo, weltweit) & Ebenen -->
+  <!-- Card 1: Karte (nur Satellit & Topo, weltweit) -->
   <div class="ios-card">
-    <div class="ios-card-title"><span>Karte &amp; Ebenen</span><span class="card-pill">CH + Welt</span></div>
+    <div class="ios-card-title"><span>🗺️ Karte</span><span class="card-pill">CH + Welt</span></div>
     <div class="seg-grid" id="baseMapGrid">
-      <button class="seg-btn active" data-base="sat">🛰️ Satellit</button>
-      <button class="seg-btn" data-base="topo">🗺️ Topo</button>
-    </div>
-    <div class="layer-bar" id="preflightLayers" style="margin-top:9px;">
-      <button id="togCable" class="layer-btn on cable"><span class="ico">⚡</span><span>Seile</span></button>
-      <button id="togKk7" class="layer-btn on kk7"><span class="ico">🔥</span><span>kk7</span></button>
-      <button id="togWind" class="layer-btn on wind"><span class="ico">🌬️</span><span>Wind</span></button>
-      <button id="togAirspace" class="layer-btn on"><span class="ico">🛡️</span><span>Luftraum</span></button>
-      <button id="togTakeoffs" class="layer-btn"><span class="ico">⛰️</span><span>Start</span></button>
-    </div>
-    <div style="margin-top:10px;font-size:11px;font-weight:700;color:#94a3b8;display:flex;justify-content:space-between;">
-      <span>🔥 kk7 Thermik-Deckkraft</span><span id="kk7OpacityLbl" style="color:#f8fafc;">65%</span>
-    </div>
-    <div class="slider-row" style="margin-top:6px;">
-      <span style="font-size:11px;color:#94a3b8;">0%</span>
-      <input id="kk7Opacity" type="range" min="0" max="100" value="65">
-      <span style="font-size:11px;color:#94a3b8;">100%</span>
+      <button class="seg-btn active" data-base="sat" type="button">🛰️ Satellit</button>
+      <button class="seg-btn" data-base="topo" type="button">🗺️ Topo</button>
     </div>
   </div>
 
-  <!-- Card 2: Flugweg, Statistik & IGC-Export -->
+  <!-- Card 2: Thermik (kk7) — ein einziger sauberer Schalter -->
   <div class="ios-card">
-    <div class="ios-card-title"><span>📊 Flugweg &amp; .IGC-Export</span><span class="card-pill" id="statPtsPill">0 Pkt</span></div>
-    <div class="seg-grid">
-      <button id="btnTrackToggle" class="seg-btn active">〰️ Flugweg: EIN</button>
-      <button id="btnTrackClear" class="seg-btn">🗑️ Flugweg löschen</button>
-    </div>
-    <div class="track-legend" id="trackVarioLegend">
-      <span>🔵 Sinken</span>
-      <span class="grad-bar"></span>
-      <span>🩵 0</span>
-      <span>🟠🔴 Steigen</span>
-    </div>
-    <div class="stats-grid" id="flightStatsGrid">
-      <div class="stat-box"><div class="stat-k">Zeit</div><div class="stat-v" id="stDur">00:00</div></div>
-      <div class="stat-box"><div class="stat-k">Strecke</div><div class="stat-v" id="stDist">0.0 km</div></div>
-      <div class="stat-box"><div class="stat-k">Max H</div><div class="stat-v" id="stMaxAlt">—</div></div>
-      <div class="stat-box"><div class="stat-k">Max ↑</div><div class="stat-v" id="stMaxClimb">—</div></div>
-      <div class="stat-box"><div class="stat-k">Gewinn</div><div class="stat-v" id="stGain">+0 m</div></div>
-    </div>
-    <button id="btnExportIgc" class="btn-igc" type="button">⬇️ Flug als .IGC speichern</button>
+    <div class="ios-card-title"><span>🔥 Thermik (kk7)</span><span class="card-pill">thermal.kk7.ch</span></div>
+    <button id="togKk7" class="kk7-toggle-btn on" type="button">
+      <span>🔥 kk7 Thermik-Overlay</span>
+      <span id="kk7StatePill" class="kk7-pill-state">EIN</span>
+    </button>
   </div>
 
-  <!-- Card 3: FLARM / FANET & Buddies -->
+  <!-- Card 3: FLARM / FANET & Buddies (5-Sekunden Live-Intervall, pausiert im Hintergrund) -->
   <div class="ios-card">
-    <div class="ios-card-title"><span>👥 FLARM / FANET &amp; Buddies</span><span class="card-pill">OGN Live · 12 s</span></div>
+    <div class="ios-card-title"><span>📡 FLARM / FANET &amp; Buddies</span><span class="card-pill">OGN Live · 5 s</span></div>
     <div class="seg-grid">
-      <button id="btnOgnToggle" class="seg-btn">📡 FLARM / FANET: AUS</button>
-      <button id="btnBuddyOnly" class="seg-btn">⭐ Nur Buddies: AUS</button>
+      <button id="btnOgnToggle" class="seg-btn" type="button">📡 FLARM / FANET: AUS</button>
+      <button id="btnBuddyOnly" class="seg-btn" type="button">⭐ Nur Buddies: AUS</button>
     </div>
     <div class="buddy-row">
-      <input id="buddyInput" class="buddy-input" type="text" placeholder="Buddy FLARM/FANET IDs oder Namen (z.B. 3E1234, Silvan)" autocomplete="off" spellcheck="false">
-      <button id="btnBuddySave" class="seg-btn" style="flex:0 0 auto;padding:8px 12px;">💾</button>
+      <input id="buddyInput" class="buddy-input" type="text" placeholder="Buddy FLARM/FANET IDs (z.B. 3E1234, Silvan)" autocomplete="off" spellcheck="false">
+      <button id="btnBuddySave" class="seg-btn" type="button" style="flex:0 0 auto;padding:8px 12px;">💾</button>
     </div>
-    <div id="ognStatus" class="buddy-status">OGN Live-Traffic: AUS (direkt via Open Glider Network, 0% Bot-Verbrauch)</div>
+    <div id="ognStatus" class="buddy-status">OGN Live-Traffic: AUS (aktualisiert alle 5 s im Vordergrund)</div>
   </div>
 
-  <!-- Card 4: Safety-Locked SOS / Rega (Gletscher & Gelände) — NUR hier, nie auf dem Homescreen! -->
+  <!-- Card 4: Safety-Locked Offline SOS / Rega (Gletscher & Gelände) -->
   <div class="ios-card sos-card" id="sosCard">
-    <div class="ios-card-title"><span style="color:#fca5a5;">🆘 Notruf / Rega (Gletscher &amp; Gelände)</span><span class="card-pill" style="background:rgba(239,68,68,0.20);color:#fecaca;">Gesichert</span></div>
+    <div class="ios-card-title"><span style="color:#fca5a5;">🆘 Notruf / Rega</span><span id="offlineBadge" class="card-pill" style="background:rgba(239,68,68,0.20);color:#fecaca;">Offline-fähig</span></div>
     <div class="sos-coords" id="sosCoordsBox">
       <div class="sos-row"><span class="sos-k">WGS84</span><span id="sosWgs84">GPS nicht aktiv</span></div>
       <div class="sos-row"><span class="sos-k">DMS</span><span id="sosDms">—</span></div>
@@ -1405,44 +1540,24 @@
       <a id="btnSosSms" class="sos-btn sms" href="sms:1414">💬 Notruf-SMS mit GPS-Position</a>
       <div class="sos-sat-info">
         <strong>🛰️ iPhone Satelliten-Notruf (ohne Mobilfunknetz):</strong><br>
-        Safari-WebApps können das Apple-Satellitenmodem aus Sicherheitsgründen nicht direkt auslösen.<br>
-        <strong>Ohne Netz auf dem Gletscher:</strong> <em>Seitentaste + Lautstärketaste gedrückt halten → Notruf SOS via Satellit</em>, dann deine Koordinaten oben durchgeben.
+        Ohne Netz auf dem Gletscher: <em>Seitentaste + Lautstärketaste gedrückt halten → Notruf SOS via Satellit</em>, dann deine Offline-Koordinaten oben durchgeben.
       </div>
     </div>
   </div>
 
-  <!-- Card 5: Gerät, Gebiete & Demo -->
-  <div class="ios-card">
-    <div class="ios-card-title"><span>Gerät, Gebiete &amp; Demo</span><span class="card-pill">Akku-Sparmodus</span></div>
-    <div class="seg-grid" style="grid-template-columns:repeat(3,1fr);">
-      <button id="btnWake" class="seg-btn">☀️ Wach</button>
-      <button id="btnWindRefresh" class="seg-btn" title="Live-Wind jetzt aktualisieren">
-        <span class="spin-ico">🔄</span> <span id="windTime">--:--</span>
-      </button>
-      <button id="btnGpsStop" class="seg-btn">📍 GPS aus</button>
-    </div>
-    <div class="seg-grid" style="margin-top:8px;">
-      <button class="seg-btn" data-jump="46.686,7.863,13">Interlaken / Harder</button>
-      <button class="seg-btn" data-jump="46.624,8.041,13">Grindelwald</button>
-      <button class="seg-btn" data-jump="46.979,8.252,12">Luzern / Pilatus</button>
-      <button class="seg-btn" data-jump="46.821,8.410,12">Engelberg</button>
-      <button class="seg-btn" data-jump="46.405,8.134,12">Fiesch / Wallis</button>
-      <button class="seg-btn" data-jump="45.923,6.869,12">Chamonix (Welt)</button>
-    </div>
-    <button id="btnDemoFlight" class="btn-action" style="margin-top:9px;">🪂 Demo-Flug starten (Hardergrat → Meiringen)</button>
+  <!-- Dezente Utility-Zeile -->
+  <div class="settings-footer-row">
+    <button id="btnOpenAirspaces" class="util-mini-btn" type="button">🛡️ Lufträume</button>
+    <button id="btnExportIgc" class="util-mini-btn" type="button">⬇️ .IGC</button>
+    <button id="btnTrackClear" class="util-mini-btn" type="button">🗑️ Track</button>
+    <button id="btnDemoFlight" class="util-mini-btn" type="button">🪂 Demo</button>
   </div>
-
-  <div id="windStatsInfo" style="margin-top:4px;font-size:11px;color:#cbd5e1;line-height:1.45;background:rgba(255,255,255,0.04);padding:8px 10px;border-radius:12px;">
-    Windstationen: werden geladen…
-  </div>
-
-  <div style="margin-top:8px;font-size:10.5px;color:#94a3b8;line-height:1.45;">
-    <strong>Datenquellen:</strong> SHV/FSVL Airspace API v2 (279 CH-Lufträume) · BAZL 10'881 Seile · Swisstopo + Esri World Imagery + OpenTopoMap · thermal.kk7.ch · MeteoSwiss + winds.mobi · OGN FLARM/FANET.<br>
-    <strong>Hinweis:</strong> Vario, Gleitzahl &amp; akustische Warnungen bleiben auf dem XC Tracer; diese Karte dient als ruhige visuelle Tracking- &amp; Flugkarte.
+  <div class="open-data-attr" style="margin-top:8px;font-size:9.5px;color:#64748b;text-align:center;line-height:1.35;">
+    Daten: © swisstopo · BAZL · OpenStreetMap · Esri · kk7 · OGN — Kein Ersatz für offizielle Luftfahrtkarten.
   </div>
 </div>
 
-<!-- v2.4 BIG ZOOM BUTTONS (burnair Go style) -->
+<!-- v2.4 BIG ZOOM BUTTONS -->
 <div class="zoom-big" aria-label="Zoom">
   <button id="btnZoomIn" type="button" aria-label="Reinzoomen">+</button>
   <button id="btnZoomOut" type="button" aria-label="Rauszoomen">−</button>
@@ -1476,11 +1591,9 @@
     </div>
   </div>
   <div class="hf-actions">
-    <button id="btnAirspacePill" class="hf-btn hf-as" title="Lufträume &amp; DABS (automatisch)">🛡️ <span id="asActiveBadge2">0</span> <span id="asActiveTxt">aktiv</span></button>
-    <button id="btnQuickMap" class="hf-btn hf-map" title="Karte wechseln: Satellit / Topo">🛰️ Sat</button>
     <div class="hf-clock-pill" id="clockVal">--:--</div>
     <button id="btnCenter2" class="hf-btn hf-ico" title="GPS starten / Zentrieren">🎯</button>
-    <button id="btnMenu2" class="hf-btn hf-ico" title="Vorflug-Menü">⚙️</button>
+    <button id="btnMenu2" class="hf-btn hf-ico" title="Einstellungen">⚙️</button>
   </div>
 </div>
 
@@ -1950,6 +2063,54 @@
     }
     return fp;
   }
+  // Official Swiss MIL + major civil airfield reference elevations (m MSL) for accurate ≈ AGL display
+  const CH_AIRFIELD_ELEV_M = [
+    ["meiringen", 578], ["emmen", 427], ["payerne", 446], ["sion", 482],
+    ["alpnach", 444], ["buochs", 450], ["stans", 450], ["düben", 447], ["duben", 447],
+    ["locarno", 198], ["lugano", 279], ["bern", 510], ["belp", 510],
+    ["zürich", 432], ["zurich", 432], ["kloten", 432], ["genf", 430], ["geneva", 430], ["geneve", 430],
+    ["bale", 270], ["basel", 270], ["altenrhein", 398], ["grenchen", 430],
+    ["samedan", 1707], ["engadin", 1707], ["interlaken", 566], ["mollis", 438],
+    ["saanen", 1008], ["ambri", 989], ["thun", 560], ["triengen", 488],
+    ["birrfeld", 396], ["lausanne", 622], ["neuchatel", 435], ["ecuvillens", 700],
+    ["bad ragaz", 495], ["schänis", 415], ["schanis", 415], ["wangen", 408],
+    ["lommis", 470], ["amlikon", 415], ["fricktal", 547], ["speck", 536],
+    ["kägiswil", 489], ["kagiswil", 489], ["reichenbach", 709], ["zweisimmen", 942],
+    ["st. stephan", 1006], ["münster", 1344], ["ulrichen", 1345], ["raron", 638]
+  ];
+  function findAirfieldElevM(a) {
+    const hay = ((a.short || "") + " " + (a.name || "")).toLowerCase();
+    for (const [key, elev] of CH_AIRFIELD_ELEV_M) {
+      if (hay.includes(key)) return elev;
+    }
+    return null;
+  }
+  function round10(n) { return Math.max(0, Math.round(n / 10) * 10); }
+  function formatAirspaceLimitsAgl(a) {
+    const isGnd = !a.lowM || a.lowM <= 0 || /^GND|^SFC/i.test(String(a.floor || ""));
+    const lowStr = isGnd ? "GND" : (a.lowM + " m");
+    const flMatch = String(a.ceiling || a.band || "").match(/FL\d+/i);
+    const highStr = a.highM ? (a.highM + " m" + (flMatch ? " (" + flMatch[0].toUpperCase() + ")" : "")) : (a.ceiling || "—");
+    const mslLine = lowStr + "–" + highStr + " MSL";
+
+    // Explicit AGL rule in official SHV/AIP floor string (e.g. "300 m AGL")
+    const aglMatch = String(a.floor || "").match(/(\d[\d'\s]*)\s*m\s*AGL/i);
+    const explicitMinAgl = aglMatch ? parseInt(aglMatch[1].replace(/[^\d]/g, ""), 10) : null;
+    const refElev = findAirfieldElevM(a);
+
+    let aglLine = "";
+    if (refElev != null && a.highM && a.highM > refElev) {
+      const lowAgl = isGnd ? 0 : round10(Math.max(0, a.lowM - refElev));
+      const highAgl = round10(Math.max(0, a.highM - refElev));
+      const bandAgl = (isGnd ? "0" : "≈" + lowAgl) + "–≈" + highAgl + " m AGL";
+      aglLine = explicitMinAgl ? ("min " + explicitMinAgl + " m · " + bandAgl) : bandAgl;
+    } else if (explicitMinAgl) {
+      aglLine = "min " + explicitMinAgl + " m AGL";
+    } else if (isGnd && a.highM) {
+      aglLine = "ab GND";
+    }
+    return { mslLine, aglLine };
+  }
   function renderAirspaces(force) {
     const fp = computeAirspaceFingerprint();
     if (!force && fp === lastAirspaceFingerprint && airspaceGroup.getLayers().length > 0) {
@@ -1999,14 +2160,16 @@
 
       const poly = L.polygon(a.polys.length === 1 ? a.polys[0] : a.polys, style);
 
-      const kindLbl = ({ ctr: "CTR", tma: "TMA", fiz: "FIZ", rmz: "RMZ", tmz: "TMZ", awy: "AWY", heliport: "HELI", airfield: "FLUGPL", lsr: "LS-R", lsd: "LS-D" })[a.kind] || "LR";
-      const statusTxt = (isHeli || isField) ? "" : (hxLabel ? " HX" : (isActive ? " AKTIV" : " INAKTIV"));
-      const pillClass = isActive ? (isHeli ? "rega" : "active") : "inactive";
-      const place = a.short.replace(/^(CTR|TMA|FIZ|RMZ|TMZ|AWY)\s+/i, "");
+      const pillClass = isHeli ? "rega" : (hxLabel ? "hx" : (isActive ? "active" : "inactive"));
+      const statusBadge = (isHeli || isField)
+        ? ""
+        : (hxLabel ? '<span class="as-st">◐ HX</span>' : (isActive ? '<span class="as-st">● AKTIV</span>' : '<span class="as-st">○ INAKTIV</span>'));
+      const lim = formatAirspaceLimitsAgl(a);
       const labelHtml =
         '<div class="as-pill ' + pillClass + (isTma ? ' tma' : '') + '">' +
-          '<span>' + kindLbl + statusTxt + '</span>' +
-          '<span class="as-sub">' + place + ' · ' + a.band + '</span>' +
+          '<div class="as-head"><span>' + a.short + '</span>' + statusBadge + '</div>' +
+          '<div class="as-sub">' + lim.mslLine + '</div>' +
+          (lim.aglLine ? '<div class="as-agl">' + lim.aglLine + '</div>' : '') +
         '</div>';
 
       if (a.labelAt) {
@@ -2086,7 +2249,7 @@
 
       if (show) {
         const pt = map.latLngToContainerPoint(o.at);
-        const w = compact ? 92 : 148, h = compact ? 16 : 26;
+        const w = compact ? 98 : (z >= 12 ? 142 : 164), h = compact ? 18 : (z >= 12 ? 34 : 38);
         const r = { x1: pt.x - w / 2, y1: pt.y - h / 2, x2: pt.x + w / 2, y2: pt.y + h / 2 };
         if (r.x2 < 0 || r.x1 > size.x || r.y2 < 0 || r.y1 > size.y) show = false;
         else if (placed.some((q) => !(r.x2 < q.x1 || r.x1 > q.x2 || r.y2 < q.y1 || r.y1 > q.y2))) show = false;
@@ -2492,9 +2655,10 @@
   let lastWindFetchAt = 0;
   function updateWindInfoUI(fetchedAtMs) {
     lastWindFetchAt = fetchedAtMs;
-    document.getElementById("windTime").textContent = fmtTimeZurich(new Date(fetchedAtMs));
+    const wtEl = document.getElementById("windTime");
+    if (wtEl) wtEl.textContent = fmtTimeZurich(new Date(fetchedAtMs));
     const el = document.getElementById("windStatsInfo");
-    el.innerHTML =
+    if (el) el.innerHTML =
       '<strong>Live-Wind aktiv (' + windSourceCounts.total + ' Stationen):</strong> ' +
       windSourceCounts.windsMobi + ' via winds.mobi (Holfuy/Höhematte, SLF-Hochgebirge, Pioupiou, MeteoSwiss) + ' +
       windSourceCounts.meteoExtra + ' weitere MeteoSwiss-Stationen. Beim Reinzoomen erscheinen alle Gipfel- &amp; Talstationen.';
@@ -2515,7 +2679,7 @@
       } catch {}
     }
 
-    btn.classList.add("spinning");
+    if (btn) btn.classList.add("spinning");
     try {
       const [wmRes, msCsvRes, msMetaRes] = await Promise.allSettled([
         fetch(WINDS_MOBI_URL + "&_=" + Date.now(), { cache: "no-store" }),
@@ -2642,7 +2806,7 @@
         }
       } catch {}
     } finally {
-      btn.classList.remove("spinning");
+      if (btn) btn.classList.remove("spinning");
     }
   }
 
@@ -3042,12 +3206,12 @@
     const mm = String(d0.getUTCMonth() + 1).padStart(2, "0");
     const yy = String(d0.getUTCFullYear()).slice(-2);
     const out = [
-      "AXFK001Flugkarte iPhone v4.0.0",
+      "AXFK001Flugkarte iPhone v4.1.0",
       "HFDTE" + dd + mm + yy,
       "HFPLTPILOTINCHARGE:Silvan Amacher",
       "HFGTYGLIDERTYPE:Paraglider",
       "HFDTM100GPSDATUM:WGS-84",
-      "HFRFWFIRMWAREVERSION:4.0.0",
+      "HFRFWFIRMWAREVERSION:4.1.0",
       "HFRHWHARDWAREVERSION:iPhone WebApp"
     ];
     for (let i = 0; i < liveTrackPts.length; i++) {
@@ -3340,9 +3504,9 @@
     if (!("wakeLock" in navigator)) return;
     try {
       wakeLock = await navigator.wakeLock.request("screen");
-      document.getElementById("btnWake").classList.add("wake-on");
+      document.getElementById("btnWake")?.classList.add("wake-on");
       wakeLock.addEventListener("release", () => {
-        document.getElementById("btnWake").classList.remove("wake-on");
+        document.getElementById("btnWake")?.classList.remove("wake-on");
         wakeLock = null;
       });
     } catch {}
@@ -3352,7 +3516,7 @@
       try { await wakeLock.release(); } catch {}
       wakeLock = null;
     }
-    document.getElementById("btnWake").classList.remove("wake-on");
+    document.getElementById("btnWake")?.classList.remove("wake-on");
   }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && gpsWatchId != null && !wakeLock) {
@@ -3407,8 +3571,7 @@
     demoTimer = setInterval(step, 900);
 
     const btn = document.getElementById("btnDemoFlight");
-    btn.textContent = "⏹ Demo-Flug stoppen";
-    btn.classList.add("stop");
+    if (btn) { btn.textContent = "⏹ Stop"; btn.classList.add("stop"); }
     closeAllSheets();
     syncRecenterButton();
     showToast("Demo-Flug aktiv (Zoom bleibt frei!)");
@@ -3424,8 +3587,7 @@
       demoTrail = null;
     }
     const btn = document.getElementById("btnDemoFlight");
-    btn.textContent = "🪂 Demo-Flug starten (Hardergrat → Meiringen)";
-    btn.classList.remove("stop");
+    if (btn) { btn.textContent = "🪂 Demo"; btn.classList.remove("stop"); }
     syncRecenterButton();
   }
 
@@ -3471,7 +3633,8 @@
     }
   };
 
-  document.getElementById("btnWake").onclick = () => {
+  const btnWakeEl = document.getElementById("btnWake");
+  if (btnWakeEl) btnWakeEl.onclick = () => {
     if (wakeLock) {
       releaseWakeLock();
       showToast("Bildschirm-Wach aus");
@@ -3481,17 +3644,26 @@
     }
   };
 
-  document.getElementById("btnAirspaceSheet").onclick = () => {
+  const openAirspaceList = () => {
     renderAirspaceSheet();
     openSheet(airspaceSheet);
   };
-  document.getElementById("btnMenuSheet").onclick = () => openSheet(menuSheet);
-  document.getElementById("btnWindRefresh").onclick = () => fetchLiveWind(true);
+  const btnAsSheet = document.getElementById("btnAirspaceSheet");
+  if (btnAsSheet) btnAsSheet.onclick = openAirspaceList;
+  const btnOpenAirspaces = document.getElementById("btnOpenAirspaces");
+  if (btnOpenAirspaces) btnOpenAirspaces.onclick = openAirspaceList;
+  const btnMenuSheetEl = document.getElementById("btnMenuSheet");
+  if (btnMenuSheetEl) btnMenuSheetEl.onclick = () => openSheet(menuSheet);
+  const btnWindRef = document.getElementById("btnWindRefresh");
+  if (btnWindRef) btnWindRef.onclick = () => fetchLiveWind(true);
 
   function bindLayerToggle(btnId, layer, label, onEnable, onDisable) {
     const btn = document.getElementById(btnId);
+    if (!btn) return;
     btn.onclick = () => {
       const on = btn.classList.toggle("on");
+      const pill = btnId === "togKk7" ? document.getElementById("kk7StatePill") : null;
+      if (pill) pill.textContent = on ? "EIN" : "AUS";
       if (on) {
         layer.addTo(map);
         if (onEnable) onEnable();
@@ -3532,15 +3704,16 @@
   });
 
   const kk7Slider = document.getElementById("kk7Opacity");
-  kk7Slider.oninput = () => {
+  if (kk7Slider) kk7Slider.oninput = () => {
     const v = parseInt(kk7Slider.value, 10);
-    document.getElementById("kk7OpacityLbl").textContent = v + "%";
+    const lbl = document.getElementById("kk7OpacityLbl");
+    if (lbl) lbl.textContent = v + "%";
     kk7Layer.setOpacity(v / 100);
   };
 
   // ===== v3.3.1: LIVE FLARM / FANET & BUDDY-TRACKING (Open Glider Network, CORS-direkt) =====
   const OGN_BUDDIES_KEY = "flugkarte_buddies_v1";
-  const OGN_REFRESH_MS = 12000;
+  const OGN_REFRESH_MS = 5000;
   let ognEnabled = false;
   let ognBuddyOnly = false;
   let ognTimer = null;
@@ -3736,7 +3909,16 @@
     saveBuddiesFromStr(inp ? inp.value : "");
     showToast("⭐ " + buddyList.length + " Buddy-Einträge gespeichert");
   };
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && ognEnabled) fetchOgnLive(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (ognTimer) { clearInterval(ognTimer); ognTimer = null; }
+    } else if (ognEnabled) {
+      fetchOgnLive();
+      if (!ognTimer) ognTimer = setInterval(fetchOgnLive, OGN_REFRESH_MS);
+    }
+  });
+  window.__getOgnRefreshMs = () => OGN_REFRESH_MS;
+  window.__isOgnTimerActive = () => !!ognTimer;
   window.__setOgnTestTargets = (list) => { ognLastTargets = list || []; if (ognEnabled) renderOgnTargets(ognLastTargets); };
 
   document.querySelectorAll("[data-jump]").forEach((btn) => {
@@ -3980,7 +4162,7 @@
     if (Date.now() - lastWindFetchAt >= WIND_REFRESH_MS) fetchLiveWind(true);
   });
 
-  // ===== v2.4 burnair-Go UX (v3.1.0 freeze-proof zoom buttons) =====
+  // ===== v2.4 Minimalist UX (v3.1.0 freeze-proof zoom buttons) =====
   (function () {
     const zi = document.getElementById("btnZoomIn"), zo = document.getElementById("btnZoomOut");
     const bindZoom = (el, d) => {
@@ -4020,8 +4202,9 @@
       const ar = document.getElementById("hdgArrow"), ar2 = document.getElementById("hdgArrow2");
       if (ar.style.transform !== ar2.style.transform) ar2.style.transform = ar.style.transform;
       const bd = document.getElementById("asActiveBadge"), bd2 = document.getElementById("asActiveBadge2");
-      if (bd2.textContent !== bd.textContent) bd2.textContent = bd.textContent;
-      document.getElementById("btnAirspacePill").classList.toggle("clear", bd.classList.contains("all-clear"));
+      if (bd && bd2 && bd2.textContent !== bd.textContent) bd2.textContent = bd.textContent;
+      const asPillBtn = document.getElementById("btnAirspacePill");
+      if (asPillBtn && bd) asPillBtn.classList.toggle("clear", bd.classList.contains("all-clear"));
     };
     setInterval(() => { if (!document.hidden) sync(); }, 500); sync();
 
@@ -4031,8 +4214,9 @@
     clock(); setInterval(() => { if (!document.hidden) clock(); }, 15000);
 
     // v3.1.0: kursCell2 click handled exclusively by rotation engine cycleRotMode (no duplicate toast conflict)
-    document.getElementById("btnAirspacePill").onclick = () => document.getElementById("btnAirspaceSheet").click();
-    document.getElementById("btnMenu2").onclick = () => document.getElementById("btnMenuSheet").click();
+    const btnAsPill = document.getElementById("btnAirspacePill");
+    if (btnAsPill) btnAsPill.onclick = () => document.getElementById("btnAirspaceSheet")?.click();
+    document.getElementById("btnMenu2").onclick = () => document.getElementById("btnMenuSheet")?.click();
 
     map.getContainer().addEventListener("wheel", () => { userZoomed = true; }, { passive: true });
     let touches = 0;
@@ -4040,7 +4224,8 @@
     map.on("zoomend", () => { if (touches >= 2) { userZoomed = true; touches = 0; } });
 
     // v3.0.5: btnCenter2 handled exclusively by window.__snapToInFlight (no duplicate conflict!)
-    document.getElementById("btnGpsStop").onclick = () => {
+    const btnGpsStopEl = document.getElementById("btnGpsStop");
+    if (btnGpsStopEl) btnGpsStopEl.onclick = () => {
       if (gpsWatchId != null) { stopGps(); showToast("GPS gestoppt"); }
       else if (demoTimer != null) { stopDemoFlight(); showToast("Demo-Flug gestoppt"); }
       else showToast("GPS ist aus");
@@ -4431,6 +4616,37 @@
     });
   })();
 
+
+  // ===== v4.1.0 OFFLINE PWA SERVICE WORKER & STATUS =====
+  (function initOfflinePwaV410() {
+    const badge = document.getElementById("offlineBadge");
+    let swReady = false;
+    function refreshOfflineBadge() {
+      if (!badge) return;
+      if (!navigator.onLine) {
+        badge.textContent = "✈️ Offline (GPS aktiv)";
+        badge.style.background = "rgba(245, 158, 11, 0.28)";
+        badge.style.color = "#fde68a";
+      } else if (swReady) {
+        badge.textContent = "✅ Offline bereit";
+        badge.style.background = "rgba(16, 185, 129, 0.24)";
+        badge.style.color = "#a7f3d0";
+      } else {
+        badge.textContent = "Offline-fähig";
+      }
+    }
+    window.addEventListener("online", refreshOfflineBadge);
+    window.addEventListener("offline", refreshOfflineBadge);
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (reg.active) { swReady = true; refreshOfflineBadge(); }
+          navigator.serviceWorker.ready.then(() => { swReady = true; refreshOfflineBadge(); });
+        }).catch(() => {});
+      });
+    }
+    refreshOfflineBadge();
+  })();
 })();
 </script>
 </body>
