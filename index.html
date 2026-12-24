@@ -2298,6 +2298,8 @@
     attributionControl: false,
     fadeDuration: 0,
     maxTileCacheSize: 600,
+    maxTileCacheZoomLevels: 5,
+    collectResourceTiming: false,
     refreshExpiredTiles: false
   });
   window.__map = map;
@@ -2345,11 +2347,20 @@
     const src = map.getSource(id);
     if (src) src.setData(data);
   }
+  // v510: 2D point/symbol + ground-draped cable layers that clip into 3D terrain -> hidden while 3D is ON
+  const LAYERS_3D_HIDE = ["bazl-seile-casing", "bazl-seile-line", "wind-symbols", "landings-circle", "landings-label",
+    "takeoffs-dot", "takeoffs-label", "heliports-dot", "heliports-label", "ogn-buddies-dot", "ogn-buddies-label",
+    "ogn-trails-line", "ogn-trails-casing", "live-track-casing", "live-track-line", "gps-acc-fill", "gps-acc-line",
+    // v511: 2D draped airspace fills/outlines hidden in 3D (Z-fighting with 3D prisms on iPhone)
+    "airspaces-fill", "airspaces-line-solid", "airspaces-line-dashed", "airspaces-labels", "lsr-fill", "lsr-line", "lsr-labels-layer"];
+  const vis3dSaved = {}; // id -> exact visibility before 3D (also tracks toggles made while in 3D)
   function setLayerVis(ids, visible) {
     if (!mapReady) return;
     const v = visible ? "visible" : "none";
     for (const id of ids) {
-      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v);
+      if (!map.getLayer(id)) continue;
+      if (window.__is3dMode && LAYERS_3D_HIDE.includes(id)) { vis3dSaved[id] = v; map.setLayoutProperty(id, "visibility", "none"); continue; }
+      map.setLayoutProperty(id, "visibility", v);
     }
   }
 
@@ -2415,10 +2426,10 @@
       type: "line",
       source: "bazl-seile",
       minzoom: 11.5,
-      layout: { "line-cap": "round", "line-join": "round" },
+      layout: { visibility: "none", "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": "#000000",
-        "line-opacity": 0.58,
+        "line-opacity": 0,
         "line-width": ["interpolate", ["linear"], ["zoom"], 11.5, 2.6, 15, 4.8]
       }
     });
@@ -2429,9 +2440,9 @@
       minzoom: 11.5,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#ff6b00",
+        "line-color": "#ef2b2b",
         "line-opacity": 0.96,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11.5, 1.3, 15, 2.6]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11.5, 1.6, 15, 3.0]
       }
     });
 
@@ -2932,8 +2943,8 @@
 
   // Offizielle Schweizer Feiertage (kein regulärer Luftwaffen-Flugbetrieb)
   function isSwissHoliday(y, m, d) {
-    const fixed = [[1, 1], [1, 2], [8, 1], [12, 25], [12, 26]];
-    if (fixed.some(([fm, fd]) => fm === m && fd === d)) return true;
+    // v511: fixed holidays + Swiss Air Force Christmas/New Year pause (24 Dec – 2 Jan), any year
+    if ((m === 12 && d >= 24) || (m === 1 && d <= 2) || (m === 8 && d === 1)) return true;
     const a = y % 19, b = Math.floor(y / 100), c = y % 100;
     const d1 = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
     const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d1 - g + 15) % 30;
@@ -3877,6 +3888,7 @@
     }
     scheduleLiveTrackSave();
     updateFlightStatsUI();
+    if (window.__is3dMode && window.__ownTrack3dDirty) window.__ownTrack3dDirty();
   }
   // ===== v4.0.0 LIVE FLIGHT STATS, .IGC EXPORT & SAFETY-LOCKED SOS / REGA (INSIDE SETTINGS) =====
   let sosLat = null, sosLon = null, sosAltM = null, sosAccM = null;
@@ -4165,29 +4177,101 @@
     // Refresh Buddy relative altitudes immediately when own altitude updates
     if (lastOgnTargets && lastOgnTargets.length) renderOgnTargets(lastOgnTargets);
   }
-  function startGps(silentRestart) {
-    if (!("geolocation" in navigator)) {
-      if (!silentRestart) showToast("GPS auf diesem Gerät nicht verfügbar", 4500);
-      return;
+  // ===== v510 GPS ANTI-SPIKE / ANTI-HOOK FILTER + HONEST 1D KALMAN ALTITUDE (2D & 3D) =====
+  const GPSF = { lock: false, lat: 0, lon: 0, t: 0, rawLat: 0, rawLon: 0, rejects: 0,
+                 pLat: null, pLon: null, pend: null, alt: null, P: 0, altT: 0, altRej: 0, accepted: 0, rejected: 0 };
+  function gpsResetFilter() {
+    GPSF.lock = false; GPSF.pLat = null; GPSF.pLon = null; GPSF.pend = null; GPSF.rejects = 0;
+    GPSF.alt = null; GPSF.vel = 0; GPSF.P = 0; GPSF.Pv = 0; GPSF.Pvv = 4; GPSF.altT = 0; GPSF.altRej = 0;
+  }
+  // 2-state (altitude + vertical speed) Kalman: tracks steady climb/sink without lag; sigma = sqrt(P_alt) is honest
+  function gpsAltKalman(z, va, hAcc, t) {
+    if (z == null || !isFinite(z)) return;
+    const sig = (va != null && isFinite(va) && va > 0) ? va : ((hAcc != null && isFinite(hAcc) && hAcc > 0) ? Math.max(6, 1.5 * hAcc) : 15);
+    if (GPSF.alt == null) { GPSF.alt = z; GPSF.vel = 0; GPSF.P = sig * sig; GPSF.Pv = 0; GPSF.Pvv = 4; GPSF.altT = t; GPSF.altRej = 0; return; }
+    const dt = Math.max(0.25, (t - GPSF.altT) / 1000);
+    // predict
+    const xp = GPSF.alt + GPSF.vel * dt;
+    const q = 0.36; // vertical acceleration noise ~0.6 m/s^2
+    let P00 = GPSF.P + 2 * dt * GPSF.Pv + dt * dt * GPSF.Pvv + q * dt * dt * dt * dt / 4;
+    let P01 = GPSF.Pv + dt * GPSF.Pvv + q * dt * dt * dt / 2;
+    let P11 = GPSF.Pvv + q * dt * dt;
+    const innov = z - xp;
+    const wild = Math.abs(innov) / dt > 25 || (va != null && isFinite(va) && va > 40);
+    if (wild && GPSF.altRej < 3) { // isolated altitude spike -> ignore measurement, keep prediction
+      GPSF.altRej++; GPSF.rejected++;
+      GPSF.alt = xp; GPSF.P = P00; GPSF.Pv = P01; GPSF.Pvv = P11; GPSF.altT = t; return;
     }
-    if (gpsWatchId != null) {
-      try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {}
-      gpsWatchId = null;
+    GPSF.altRej = 0;
+    const R = sig * sig;
+    const S = P00 + R;
+    const K0 = P00 / S, K1 = P01 / S;
+    GPSF.alt = xp + K0 * innov;
+    GPSF.vel = Math.max(-15, Math.min(15, GPSF.vel + K1 * innov));
+    GPSF.P = (1 - K0) * P00;
+    GPSF.Pv = (1 - K0) * P01;
+    GPSF.Pvv = P11 - K1 * P01;
+    if (wild) { GPSF.alt = z; GPSF.vel = 0; GPSF.P = Math.max(GPSF.P, R); GPSF.Pv = 0; GPSF.Pvv = 4; } // persistent change -> follow measurement
+    GPSF.altT = t;
+  }
+  // returns filtered fix {lat, lon, t, hAcc} or null (rejected / held for hook confirmation)
+  function gpsFilterPos(lat, lon, hAcc, t) {
+    if (!GPSF.lock) {
+      GPSF.lock = true; GPSF.lat = lat; GPSF.lon = lon; GPSF.rawLat = lat; GPSF.rawLon = lon; GPSF.t = t; GPSF.rejects = 0;
+      return { lat, lon, t, hAcc, first: true };
     }
-    
-    startCompass();
-    if (!silentRestart) autoFollow = true;
-    lastGpsFixAt = Date.now();
-    document.getElementById("btnGps").classList.add("active");
-    syncRecenterButton();
-    requestWakeLock();
-
-    gpsWatchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        lastGpsFixAt = Date.now();
-        const c = pos.coords;
+    if (hAcc != null && isFinite(hAcc) && hAcc > 35 && GPSF.rejects < 5) { GPSF.rejects++; GPSF.rejected++; return null; }
+    const dt = Math.max(0.25, (t - GPSF.t) / 1000);
+    const d = distMeters([GPSF.rawLat, GPSF.rawLon], [lat, lon]);
+    const dtele = d > 60 + 30 * dt; // > ~108 km/h + 60 m margin -> impossible single-fix jump (or long signal gap)
+    if (dt > 20) { // long gap: accept as new anchor without smoothing across the gap
+      GPSF.lat = lat; GPSF.lon = lon; GPSF.rawLat = lat; GPSF.rawLon = lon; GPSF.t = t; GPSF.rejects = 0; GPSF.pend = null; GPSF.pLat = null;
+      return { lat, lon, t, hAcc };
+    }
+    if (dtele && GPSF.rejects < 5) { GPSF.rejects++; GPSF.rejected++; GPSF.pend = null; return null; }
+    if (GPSF.pend) {
+      const p = GPSF.pend; GPSF.pend = null;
+      const back = distMeters([p.lat, p.lon], [lat, lon]);
+      const net = distMeters([GPSF.rawLat, GPSF.rawLon], [lat, lon]);
+      if (back > 25 && net < 0.45 * back && GPSF.rejects < 5) {
+        // pending point jumped away and this fix came back -> reflection hook, drop pending, use this fix
+        GPSF.rejected++;
+      } else {
+        // pending confirmed as real movement -> commit it (light smoothing), then continue with this fix
+        GPSF.pLat = GPSF.lat; GPSF.pLon = GPSF.lon;
+        GPSF.lat += 0.6 * (p.lat - GPSF.lat); GPSF.lon += 0.6 * (p.lon - GPSF.lon);
+        GPSF.rawLat = p.lat; GPSF.rawLon = p.lon;
+      }
+    } else if (GPSF.pLat != null) {
+      // single reflection spike relative to previous motion: big step out, but... (checked on next fix via pend)
+    }
+    // hold suspicious lateral jumps one fix to see whether the next fix returns (hook confirmation)
+    const step = distMeters([GPSF.rawLat, GPSF.rawLon], [lat, lon]);
+    if (!dtele && step > 25 + 12 * dt && GPSF.rejects < 5) {
+      let suspicious = true;
+      if (GPSF.pLat != null) {
+        const b1 = bearingDeg({ lat: GPSF.pLat, lon: GPSF.pLon }, { lat: GPSF.rawLat, lon: GPSF.rawLon });
+        const b2 = bearingDeg({ lat: GPSF.rawLat, lon: GPSF.rawLon }, { lat, lon });
+        const turn = Math.abs(((b2 - b1 + 540) % 360) - 180);
+        suspicious = turn > 60; // straight continuation is not a hook
+      }
+      if (suspicious) { GPSF.pend = { lat, lon, t }; GPSF.rejects++; return null; }
+    }
+    GPSF.rejects = 0;
+    GPSF.pLat = GPSF.lat; GPSF.pLon = GPSF.lon;
+    const a = 0.6; // light EMA: responsive in thermals, removes zigzag
+    GPSF.lat += a * (lat - GPSF.lat); GPSF.lon += a * (lon - GPSF.lon);
+    GPSF.rawLat = lat; GPSF.rawLon = lon; GPSF.t = t; GPSF.accepted++;
+    return { lat: GPSF.lat, lon: GPSF.lon, t, hAcc };
+  }
+  function handleGpsFix(c, fixTs) {
+        const t = fixTs || Date.now();
+        const fp = gpsFilterPos(c.latitude, c.longitude, c.accuracy, t);
+        gpsAltKalman(c.altitude, c.altitudeAccuracy, c.accuracy, t);
+        if (!fp) return false;
+        const lat = fp.lat, lon = fp.lon;
         const spdKmh = c.speed != null && isFinite(c.speed) && c.speed >= 0 ? c.speed * 3.6 : null;
-        const here = { lat: c.latitude, lon: c.longitude };
+        const here = { lat, lon };
         let moved = 0;
         if (prevFix) {
           moved = distMeters(prevFix, here);
@@ -4209,13 +4293,41 @@
           lastHeading = hdg;
           if (typeof window.__applyHeadingRotation === "function") window.__applyHeadingRotation(hdg);
         }
-        const acc = c.accuracy ? "±" + Math.round(c.accuracy) + "m" : "LIVE";
-        const fixTs = pos.timestamp || Date.now();
-        updateHud(c.altitude, hdg, spdKmh, "live", acc);
-        updateGliderOnMap(c.latitude, c.longitude, hdg, c.accuracy, c.altitude, fixTs);
+        const altOut = GPSF.alt != null ? GPSF.alt : c.altitude;
+        // honest accuracy shown in the HOHE badge: filtered vertical Kalman sigma if altitude exists, else horizontal
+        const acc = GPSF.alt != null ? "\u00b1" + Math.max(1, Math.round(Math.sqrt(GPSF.P))) + "m"
+          : (c.accuracy ? "\u00b1" + Math.round(c.accuracy) + "m" : "LIVE");
+        updateHud(altOut, hdg, spdKmh, "live", acc);
+        updateGliderOnMap(lat, lon, hdg, c.accuracy, altOut, t);
         if (typeof window.__autoFlightFeed === "function") {
-          window.__autoFlightFeed(c.latitude, c.longitude, c.altitude, spdKmh, fixTs);
+          window.__autoFlightFeed(lat, lon, altOut, spdKmh, t);
         }
+        return true;
+  }
+  window.__feedGpsFix = (c, ts) => handleGpsFix(c, ts);
+  window.__getGpsFilterState = () => ({ lat: GPSF.lat, lon: GPSF.lon, alt: GPSF.alt, altSigma: GPSF.alt != null ? Math.sqrt(GPSF.P) : null, accepted: GPSF.accepted, rejected: GPSF.rejected, pending: !!GPSF.pend, track: liveTrackPts.slice() });
+
+  function startGps(silentRestart) {
+    if (!("geolocation" in navigator)) {
+      if (!silentRestart) showToast("GPS auf diesem Gerät nicht verfügbar", 4500);
+      return;
+    }
+    if (gpsWatchId != null) {
+      try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {}
+      gpsWatchId = null;
+    }
+    
+    startCompass();
+    if (!silentRestart) autoFollow = true;
+    lastGpsFixAt = Date.now();
+    document.getElementById("btnGps").classList.add("active");
+    syncRecenterButton();
+    requestWakeLock();
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        lastGpsFixAt = Date.now();
+        handleGpsFix(pos.coords, pos.timestamp || Date.now());
       },
       (err) => {
         updateHud(null, null, null, "err", "GPS ERR");
@@ -4237,6 +4349,7 @@
     gpsMoving = false;
     prevFix = null;
     trackHeading = null;
+    gpsResetFilter();
     autoFollow = false;
     document.getElementById("btnGps").classList.remove("active");
     updateHud(null, null, null, "", "GPS AUS");
@@ -4490,7 +4603,7 @@
       if (onChange) onChange(on);
     };
   }
-  bindGpuToggle("togCable", ["bazl-seile-casing", "bazl-seile-line"], "BAZL Kabel", (on) => { bazlEnabled = on; if (window.__syncLayers3d) window.__syncLayers3d(); });
+  bindGpuToggle("togCable", ["bazl-seile-line"], "BAZL Kabel", (on) => { bazlEnabled = on; if (window.__syncLayers3d) window.__syncLayers3d(); });
   bindGpuToggle("togKk7", ["kk7-layer"], "kk7 Thermik", (on) => { kk7Enabled = on; });
   bindGpuToggle("togLandings", ["landings-circle", "landings-label"], "Landeplätze", (on) => { landingsEnabled = on; });
   bindGpuToggle("togWind", ["wind-symbols"], "Live-Wind", (on) => { windEnabled = on; });
@@ -6126,7 +6239,7 @@
   // ===== INTEGRATED 3D PILOT VIEW + 3D BUDDIES (ZERO OVERHEAD WHEN OFF) =====
   (function initInFlight3D() {
     const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-    const DPR3D = Math.min(window.devicePixelRatio || 1, 1.5);
+    const DPR3D = Math.min(window.devicePixelRatio || 1, 1.25);
     const DEFAULT_TILT = -12;
     const btn3d = document.getElementById("btn3d");
     const hud3d = document.getElementById("buddies3dHud");
@@ -6137,6 +6250,10 @@
     let rafId = 0;
     let lastT = 0;
     let lastCamKey = "";
+    let lastCamClamp = null;
+    let lastCamMoveMs = 0;
+    let rebuildDeferT = 0;
+    let pendingAir3d = false, pendingCab3d = false;
     let lastHudMs = 0;
     let overridePose = null; // only used by automated test hook __set3dPose
     let lastProjMatrix = null;
@@ -6158,8 +6275,12 @@
       } catch (_) { return null; }
     }
 
-    function placeCamera3d(lat, lng, alt, hdg, tilt) {
+    function placeCamera3d(lat, lng, altTrue, hdg, tilt) {
       const tr = map.transform;
+      // v511: camera never clips into the terrain mesh (e.g. standing on ground / GPS below DEM); HÖHE bar keeps the true GPS altitude
+      const gCam = terrainAt3d(lat, lng);
+      const alt = (gCam != null && gCam > 150) ? Math.max(altTrue, gCam + 28) : altTrue;
+      lastCamClamp = { trueAlt: Math.round(altTrue), camAlt: Math.round(alt), dem: gCam != null ? Math.round(gCam) : null };
       const vpH = tr.height || window.innerHeight || 800;
       const pitch = Math.max(30, Math.min(76, 90 + tilt));
       const pr = pitch * D2R;
@@ -6326,8 +6447,9 @@
       buf: null, count: 0, lbuf: null, lcount: 0,
       wbuf: null, wcount: 0, vbuf: null, vcount: 0, ibuf: null, icount: 0,
       aRebuilds: 0, aNeedsDem: false, aDemTries: 0, aDemMissing: 0, airDebug: null,
-      cbuf: null, ccount: 0, cAnchor: null, cNeedsDem: false, cIdleDone: false, cDrawnSpans: 0, cRebuilds: 0,
+      cbuf: null, ccount: 0, cmbuf: null, cmcount: 0, csbuf: null, cscount: 0, cAnchor: null, cNeedsDem: false, cIdleDone: false, cDrawnSpans: 0, cRebuilds: 0,
       btbuf: null, btcount: 0, bRebuilds: 0, btDebug: [],
+      mtbuf: null, mtcount: 0, mRebuilds: 0, mKey: "", mDebug: null,
       bbuf: null, bcount: 0,
 
       onAdd(m, gl) {
@@ -6459,8 +6581,11 @@
         this.vbuf = gl.createBuffer();
         this.ibuf = gl.createBuffer();
         this.cbuf = gl.createBuffer();
+        this.cmbuf = gl.createBuffer();
+        this.csbuf = gl.createBuffer();
         this.btbuf = gl.createBuffer();
         this.bbuf = gl.createBuffer();
+        this.mtbuf = gl.createBuffer();
         this.rebuildAirspaces();
         this.rebuildCables(true);
         this.rebuildBuddies();
@@ -6532,8 +6657,8 @@
           if (!v.gnd) return v.low;
           const g = terrainAt3d(lat, lng);
           // unloaded DEM tiles report 0 m; Switzerland's lowest terrain is ~193 m, so <= 150 m means "not loaded yet"
-          if (g == null || g <= 150) { demMissing++; return v.low; }
-          return Math.min(Math.max(g, 0), v.high - 10);
+          if (g == null || g <= 150) { demMissing++; return v.low + 4; }
+          return Math.min(Math.max(g + 4, 0), v.high - 10); // v511: +4 m clearance against terrain Z-fighting
         };
 
         const WALL = [0.937, 0.267, 0.267, 0.19];
@@ -6625,7 +6750,14 @@
         const kx = Math.cos(pLat * D2R);
         const maxKm = 10;
         const out = [];
-        let missingDem = 0, drawn = 0;
+        const mout = [], sout = [];      // v512: vertical end masts + ground-projection shadow line
+        const mastEnds = new Map();
+        const noteEnd = (lat, lng, z, a) => {
+          const key = Math.round(lat * 1e5) + "_" + Math.round(lng * 1e5);
+          const e = mastEnds.get(key);
+          if (!e || a > e.a) mastEnds.set(key, { lat, lng, z, a });
+        };
+        let missingDem = 0, drawn = 0, officialH = 0, lifted = 0;
         const merc = (lng, lat, alt) => { const c = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], alt); return [c.x, c.y, c.z]; };
 
         for (let i = 0; i < rawBazlSeile.length; i++) {
@@ -6637,21 +6769,32 @@
           const z1 = terrainAt3d(lat1, lng1), z2 = terrainAt3d(lat2, lng2);
           if (z1 == null || z2 == null) { missingDem++; continue; }
 
-          const a1 = z1 + 22, a2 = z2 + 22;
+          // v510: official BAZL max height AGL per span (s[2]); ~28 m mast approximation only if unmatched
+          const hOff = (typeof s[2] === "number" && isFinite(s[2]) && s[2] > 0) ? s[2] : 28;
+          if (typeof s[2] === "number") officialH++;
+          const a1 = z1 + hOff, a2 = z2 + hOff;
           const spanM = Math.hypot((lng2 - lng1) * kx, lat2 - lat1) * 111320;
-          const sagMax = Math.min(spanM * 0.025, 22);
-          const minZ = Math.min(z1, z2) + 12;
-          const segs = spanM > 280 ? 4 : 2;
+          const sagMax = Math.min(spanM * 0.03, hOff * 0.35);
+          const segs = Math.max(4, Math.min(24, Math.ceil(spanM / 40)));
           let prev = merc(lng1, lat1, a1);
+          noteEnd(lat1, lng1, z1, a1);
+          noteEnd(lat2, lng2, z2, a2);
+          let prevG = merc(lng1, lat1, z1 + 2.0);
           for (let k = 1; k <= segs; k++) {
             const t = k / segs;
             const la = lat1 + (lat2 - lat1) * t;
             const lo = lng1 + (lng2 - lng1) * t;
             const sag = sagMax * 4 * t * (1 - t);
-            const z = Math.max(minZ, a1 + (a2 - a1) * t - sag);
+            let z = a1 + (a2 - a1) * t - sag;
+            if (k < segs) { const gm = terrainAt3d(la, lo); if (gm != null && z < gm + 8) { z = gm + 8; lifted++; } }
             const pt = merc(lo, la, z);
             pushRibbonSeg(out, prev, pt);
             prev = pt;
+            const gmS = terrainAt3d(la, lo);
+            const gAlt = (gmS != null ? gmS : z1 + (z2 - z1) * t) + 2.0;
+            const gp = merc(lo, la, gAlt);
+            pushRibbonSeg(sout, prevG, gp);
+            prevG = gp;
           }
           drawn++;
         }
@@ -6659,12 +6802,46 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, this.cbuf);
         gl.bufferData(gl.ARRAY_BUFFER, ca, gl.STATIC_DRAW);
         this.ccount = ca.length / 7;
+        for (const e of mastEnds.values()) {
+          if (e.a - e.z < 3) continue;
+          pushRibbonSeg(mout, merc(e.lng, e.lat, e.z), merc(e.lng, e.lat, e.a));
+        }
+        const ma = new Float32Array(mout), sa = new Float32Array(sout);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.cmbuf); gl.bufferData(gl.ARRAY_BUFFER, ma, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.csbuf); gl.bufferData(gl.ARRAY_BUFFER, sa, gl.STATIC_DRAW);
+        this.cmcount = ma.length / 7; this.cscount = sa.length / 7;
         this.cDrawnSpans = drawn;
         this.cAnchor = [pLng, pLat];
         this.cNeedsDem = missingDem > 0;
         this.cIdleDone = false;
-        window.__cables3d = { total: rawBazlSeile.length, drawn, missingDem, rebuilds: this.cRebuilds };
+        window.__cables3d = { total: rawBazlSeile.length, drawn, missingDem, officialH, lifted, rebuilds: this.cRebuilds, verts: this.ccount, mastVerts: this.cmcount, shadowVerts: this.cscount };
         return drawn > prevDrawn;
+      },
+
+      // v510: pilot's OWN live track in 3D at exact GPS AMSL, coloured by climb/sink (same vario scale as 2D)
+      rebuildOwnTrack(force) {
+        const gl = this.gl; if (!gl || !is3d) return;
+        const pts = liveTrackPts;
+        const last = pts.length ? pts[pts.length - 1] : null;
+        const key = pts.length + "|" + (last ? last[3] : 0) + "|" + (pts.length ? pts[0][3] : 0);
+        if (!force && key === this.mKey) return;
+        this.mKey = key;
+        this.mRebuilds++;
+        const merc = (lng, lat, alt) => { const c = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], alt); return [c.x, c.y, c.z]; };
+        const out = []; const cols = {}; let segs = 0, mn = Infinity, mx = -Infinity;
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1], b = pts[i];
+          if (a[2] == null || b[2] == null || !isFinite(a[2]) || !isFinite(b[2])) continue;
+          const hex = varioToColor(computeSegmentVario(a, b));
+          const rgb = hexToRgb01(hex);
+          pushColorRibbonSeg(out, merc(a[1], a[0], a[2]), merc(b[1], b[0], b[2]), rgb[0], rgb[1], rgb[2], 0.95);
+          cols[hex] = (cols[hex] || 0) + 1; segs++;
+          mn = Math.min(mn, a[2], b[2]); mx = Math.max(mx, a[2], b[2]);
+        }
+        const ta = new Float32Array(out);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.mtbuf); gl.bufferData(gl.ARRAY_BUFFER, ta, gl.STATIC_DRAW);
+        this.mtcount = ta.length / 11;
+        this.mDebug = { pts: pts.length, segs, colors: cols, altMin: segs ? mn : null, altMax: segs ? mx : null };
       },
 
       rebuildBuddies() {
@@ -6748,7 +6925,9 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, this.wbuf);
             gl.enableVertexAttribArray(this.vPos); gl.vertexAttribPointer(this.vPos, 3, gl.FLOAT, false, 28, 0);
             gl.enableVertexAttribArray(this.vCol); gl.vertexAttribPointer(this.vCol, 4, gl.FLOAT, false, 28, 12);
+            gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.0, 2.0);
             gl.drawArrays(gl.TRIANGLES, 0, this.wcount);
+            gl.disable(gl.POLYGON_OFFSET_FILL);
           }
           if (this.vcount || this.lcount) {
             gl.useProgram(this.pR);
@@ -6777,8 +6956,8 @@
           }
         }
 
-        // 2. Suspended 3D BAZL Cables (orange-red halo + bright yellow core)
-        if (bazlEnabled && this.ccount) {
+        // 2. Suspended 3D BAZL Cables: ground shadow + vertical end masts (v512) + clean red cable
+        if (bazlEnabled && (this.ccount || this.cmcount || this.cscount)) {
           gl.useProgram(this.pR);
           gl.uniformMatrix4fv(this.uMR, false, matrix);
           gl.uniform1f(this.uZOffR, zOff);
@@ -6788,13 +6967,52 @@
           gl.enableVertexAttribArray(this.rOther); gl.vertexAttribPointer(this.rOther, 3, gl.FLOAT, false, 28, 12);
           gl.enableVertexAttribArray(this.rSide); gl.vertexAttribPointer(this.rSide, 1, gl.FLOAT, false, 28, 24);
 
-          gl.uniform1f(this.uW, 4.4 * DPR3D);
-          gl.uniform4f(this.uCR, 0.95 * 0.82, 0.20 * 0.82, 0.05 * 0.82, 0.82);
-          gl.drawArrays(gl.TRIANGLES, 0, this.ccount);
+          // v512: ground-projection shadow directly beneath the cable
+          if (this.cscount) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.csbuf);
+            gl.vertexAttribPointer(this.rPos, 3, gl.FLOAT, false, 28, 0);
+            gl.vertexAttribPointer(this.rOther, 3, gl.FLOAT, false, 28, 12);
+            gl.vertexAttribPointer(this.rSide, 1, gl.FLOAT, false, 28, 24);
+            gl.uniform1f(this.uW, 2.6 * DPR3D);
+            gl.uniform4f(this.uCR, 0.02, 0.02, 0.03, 0.8);
+            gl.drawArrays(gl.TRIANGLES, 0, this.cscount);
+          }
+          // v512: vertical masts from terrain up to the cable at each end point
+          if (this.cmcount) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.cmbuf);
+            gl.vertexAttribPointer(this.rPos, 3, gl.FLOAT, false, 28, 0);
+            gl.vertexAttribPointer(this.rOther, 3, gl.FLOAT, false, 28, 12);
+            gl.vertexAttribPointer(this.rSide, 1, gl.FLOAT, false, 28, 24);
+            gl.uniform1f(this.uW, 2.2 * DPR3D);
+            gl.uniform4f(this.uCR, 0.16, 0.18, 0.22, 0.92);
+            gl.drawArrays(gl.TRIANGLES, 0, this.cmcount);
+          }
 
-          gl.uniform1f(this.uW, 2.0 * DPR3D);
-          gl.uniform4f(this.uCR, 1.0, 0.95, 0.12, 1.0);
-          gl.drawArrays(gl.TRIANGLES, 0, this.ccount);
+          // v511: clean simple red cable line, no outline/casing pass
+          if (this.ccount) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.cbuf);
+            gl.vertexAttribPointer(this.rPos, 3, gl.FLOAT, false, 28, 0);
+            gl.vertexAttribPointer(this.rOther, 3, gl.FLOAT, false, 28, 12);
+            gl.vertexAttribPointer(this.rSide, 1, gl.FLOAT, false, 28, 24);
+            gl.uniform1f(this.uW, 2.6 * DPR3D);
+            gl.uniform4f(this.uCR, 0.94, 0.17, 0.17, 1.0);
+            gl.drawArrays(gl.TRIANGLES, 0, this.ccount);
+          }
+        }
+
+        // 2b. Pilot's OWN 3D flight track (climb/sink colours, depth-tested against terrain)
+        if (this.mtcount) {
+          gl.useProgram(this.pRC);
+          gl.uniformMatrix4fv(this.uMRC, false, matrix);
+          gl.uniform1f(this.uZOffRC, zOff);
+          gl.uniform2f(this.uVpRC, vpW, vpH);
+          gl.uniform1f(this.uWRC, 4.2 * DPR3D);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.mtbuf);
+          gl.enableVertexAttribArray(this.rcPos); gl.vertexAttribPointer(this.rcPos, 3, gl.FLOAT, false, 44, 0);
+          gl.enableVertexAttribArray(this.rcOther); gl.vertexAttribPointer(this.rcOther, 3, gl.FLOAT, false, 44, 12);
+          gl.enableVertexAttribArray(this.rcSide); gl.vertexAttribPointer(this.rcSide, 1, gl.FLOAT, false, 44, 24);
+          gl.enableVertexAttribArray(this.rcCol); gl.vertexAttribPointer(this.rcCol, 4, gl.FLOAT, false, 44, 28);
+          gl.drawArrays(gl.TRIANGLES, 0, this.mtcount);
         }
 
         // 3. 3D Buddy Tracks (colored by climb/glide/sink, depth-tested against mountains)
@@ -6994,6 +7212,7 @@
       const camKey = cur.lat.toFixed(6) + "|" + cur.lng.toFixed(6) + "|" + cur.alt.toFixed(1) + "|" + cur.hdg.toFixed(2) + "|" + cur.tilt.toFixed(2);
       if (camKey !== lastCamKey) {
         lastCamKey = camKey;
+        lastCamMoveMs = now;
         placeCamera3d(cur.lat, cur.lng, cur.alt, cur.hdg, cur.tilt);
         scene3dLayer.rebuildCables(false);
         updateBuddies3dHud(false);
@@ -7010,10 +7229,19 @@
     }
 
     function syncLayersFor3d(on) {
-      setLayerVis(["bazl-seile-casing", "bazl-seile-line"], !on && bazlEnabled);
-      setLayerVis(["airspaces-fill", "airspaces-line-solid", "airspaces-labels", "lsr-fill", "lsr-line", "lsr-labels-layer"], !on && airspaceEnabled);
-      setLayerVis(["airspaces-line-dashed"], airspaceEnabled);
-      setLayerVis(["ogn-buddies-dot", "ogn-buddies-label", "ogn-trails-line", "ogn-trails-casing"], !on);
+      if (on) {
+        for (const id of LAYERS_3D_HIDE) {
+          if (!map.getLayer(id)) continue;
+          if (!(id in vis3dSaved)) { const v = map.getLayoutProperty(id, "visibility"); vis3dSaved[id] = (v === "none") ? "none" : "visible"; }
+          map.setLayoutProperty(id, "visibility", "none");
+        }
+      } else {
+        for (const id of Object.keys(vis3dSaved)) {
+          if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis3dSaved[id]);
+          delete vis3dSaved[id];
+        }
+      }
+      if (!on) setLayerVis(["airspaces-fill", "airspaces-line-solid", "airspaces-line-dashed", "airspaces-labels", "lsr-fill", "lsr-line", "lsr-labels-layer"], airspaceEnabled);
     }
 
     function setMapInteractions(enabled) {
@@ -7042,7 +7270,7 @@
           tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
           encoding: "terrarium",
           tileSize: 256,
-          maxzoom: 12
+          maxzoom: 11
         });
       }
       if (!layerAdded) {
@@ -7083,6 +7311,7 @@
       scene3dLayer.rebuildAirspaces();
       scene3dLayer.rebuildCables(true);
       scene3dLayer.rebuildBuddies();
+      scene3dLayer.rebuildOwnTrack(true);
       map.triggerRepaint();
       setTimeout(() => updateBuddies3dHud(true), 80);
 
@@ -7129,6 +7358,12 @@
 
     map.on("idle", () => {
       if (!is3d) return;
+      if (performance.now() - lastCamMoveMs < 250) {
+        // v511: never rebuild 3D VBOs while the camera is still moving/rotating
+        if (scene3dLayer.aNeedsDem || scene3dLayer.cNeedsDem) { pendingAir3d = pendingAir3d || scene3dLayer.aNeedsDem; pendingCab3d = pendingCab3d || scene3dLayer.cNeedsDem; scheduleDeferred3d(); }
+        updateBuddies3dHud(true);
+        return;
+      }
       if (scene3dLayer.aNeedsDem && scene3dLayer.aDemTries < 4) {
         scene3dLayer.aDemTries++;
         const before = scene3dLayer.aDemMissing;
@@ -7142,6 +7377,23 @@
       }
       updateBuddies3dHud(true);
     });
+
+    function scheduleDeferred3d() {
+      if (rebuildDeferT) return;
+      rebuildDeferT = setTimeout(() => {
+        rebuildDeferT = 0;
+        if (!is3d) { pendingAir3d = pendingCab3d = false; return; }
+        if (performance.now() - lastCamMoveMs < 250 || map.isMoving()) { scheduleDeferred3d(); return; }
+        if (pendingAir3d) { pendingAir3d = false; if (scene3dLayer.aNeedsDem && scene3dLayer.aDemTries < 4) { scene3dLayer.aDemTries++; scene3dLayer.rebuildAirspaces(); } }
+        if (pendingCab3d) { pendingCab3d = false; if (scene3dLayer.cNeedsDem) scene3dLayer.rebuildCables(true); }
+        map.triggerRepaint();
+      }, 250);
+    }
+    function requestAir3dRebuild() {
+      if (!is3d) return;
+      if (performance.now() - lastCamMoveMs < 250 || map.isMoving()) { pendingAir3d = true; scheduleDeferred3d(); return; }
+      scene3dLayer.rebuildAirspaces(); map.triggerRepaint();
+    }
 
     window.__is3dMode = false;
     window.__kick3d = kick3d;
@@ -7157,9 +7409,38 @@
       try { walls = readBuf(L.wbuf, L.wcount, 7); inact = readBuf(L.ibuf, L.icount, 7); } catch (e) { return { err: String(e) }; }
       return Object.assign({}, L.airDebug || {}, { rebuilds: L.aRebuilds, gpuWallAlt: altStats(walls, 7), gpuWallColors: colSet(walls, 7, 3), gpuInactiveAlt: altStats(inact, 7), is3d });
     };
-    window.__refreshAir3d = () => { if (is3d) { scene3dLayer.rebuildAirspaces(); map.triggerRepaint(); } };
+    window.__refreshAir3d = () => { requestAir3dRebuild(); };
     window.__getBuddy3dTrackInfo = () => { let gpuColors = []; try { const gl = scene3dLayer.gl; if (gl && scene3dLayer.btbuf && scene3dLayer.btcount) { const arr = new Float32Array(scene3dLayer.btcount * 11); gl.bindBuffer(gl.ARRAY_BUFFER, scene3dLayer.btbuf); gl.getBufferSubData(gl.ARRAY_BUFFER, 0, arr); const set = new Set(); for (let i = 0; i < scene3dLayer.btcount; i++) { const o = i * 11 + 7; set.add([arr[o], arr[o+1], arr[o+2]].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("")); } gpuColors = [...set]; } } catch (e) { gpuColors = ["ERR " + e]; } return { gpuColors, rebuilds: scene3dLayer.bRebuilds || 0, btcount: scene3dLayer.btcount || 0, buddies: scene3dLayer.btDebug || [], selected: [...selectedBuddyTrackIds] }; }
     window.__refreshBuddies3d = () => { if (is3d) { scene3dLayer.rebuildBuddies(); map.triggerRepaint(); updateBuddies3dHud(true); } };
+    window.__ownTrack3dDirty = () => { if (is3d) { scene3dLayer.rebuildOwnTrack(false); map.triggerRepaint(); } };
+    window.__getOwnTrack3dInfo = () => {
+      const L = scene3dLayer, gl = L.gl;
+      const mToAlt = (x, y, z) => z * 40075016.686 * Math.cos((2 * Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) - Math.PI / 2));
+      let alt = null, cols = [];
+      try {
+        if (gl && L.mtbuf && L.mtcount) {
+          const a = new Float32Array(L.mtcount * 11); gl.bindBuffer(gl.ARRAY_BUFFER, L.mtbuf); gl.getBufferSubData(gl.ARRAY_BUFFER, 0, a);
+          let mn = Infinity, mx = -Infinity; const cs = new Set();
+          for (let i = 0; i < a.length; i += 11) { const h = mToAlt(a[i], a[i + 1], a[i + 2]); mn = Math.min(mn, h); mx = Math.max(mx, h); cs.add([a[i+7], a[i+8], a[i+9]].map((v) => v.toFixed(2)).join(",")); }
+          alt = [Math.round(mn), Math.round(mx)]; cols = [...cs];
+        }
+      } catch (e) { return { err: String(e) }; }
+      return Object.assign({}, L.mDebug || {}, { verts: L.mtcount, rebuilds: L.mRebuilds, gpuAlt: alt, gpuColors: cols, is3d });
+    };
+    window.__checkCables3dClearance = () => {
+      const L = scene3dLayer, gl = L.gl;
+      if (!gl || !L.cbuf || !L.ccount) return null;
+      const a = new Float32Array(L.ccount * 7); gl.bindBuffer(gl.ARRAY_BUFFER, L.cbuf); gl.getBufferSubData(gl.ARRAY_BUFFER, 0, a);
+      let below = 0, n = 0, minClear = Infinity;
+      for (let i = 0; i < a.length; i += 7) {
+        const ll = new maplibregl.MercatorCoordinate(a[i], a[i + 1], a[i + 2]).toLngLat();
+        const alt = a[i + 2] * 40075016.686 * Math.cos(ll.lat * Math.PI / 180);
+        const g = terrainAt3d(ll.lat, ll.lng); if (g == null) continue;
+        n++; const c = alt - g; if (c < minClear) minClear = c; if (c < 1) below++;
+      }
+      return { samples: n, belowTerrain: below, minClearM: Math.round(minClear * 10) / 10 };
+    };
+    window.__getLayerVis = (ids) => Object.fromEntries(ids.map((id) => [id, map.getLayer(id) ? (map.getLayoutProperty(id, "visibility") || "visible") : "missing"]));
     window.__syncLayers3d = () => { if (is3d) { syncLayersFor3d(true); map.triggerRepaint(); } };
     window.__set3dPose = (lat, lng, alt, hdg, tilt) => {
       overridePose = { lat, lng, alt, hdg, tilt: tilt != null ? tilt : DEFAULT_TILT };
@@ -7177,6 +7458,8 @@
     };
     window.__get3dState = () => ({
       active: is3d,
+      clamp: lastCamClamp,
+      pending: { air: pendingAir3d, cab: pendingCab3d },
       cam: window.__cam3d || null,
       cables3d: window.__cables3d || null,
       air3d: window.__air3d || null,
