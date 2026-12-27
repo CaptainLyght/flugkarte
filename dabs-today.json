@@ -1,11 +1,11 @@
 {
   "date": "2026-12-27",
-  "generatedAt": "2026-12-27T13:55:11+01:00",
+  "generatedAt": "2026-12-27T16:40:33+01:00",
   "source": "Skyguide DABS (skybriefing.com)",
   "sourceUrl": "https://www.skybriefing.com/en/dabs",
-  "dabsVersion": 3,
-  "dabsGenerated": "27.12.2026 11:45 UTC",
-  "sha256": "f918c94e98abaf63cbd312dc329bf9f600335a876bb3b1e9be23f9e0ba50d759",
+  "dabsVersion": 4,
+  "dabsGenerated": "27.12.2026 14:45 UTC",
+  "sha256": "d94023d51d05f0df29a114bc75fef168e798a95ca600bd3d18e99af5510f0bde",
   "crossCheckShv": "identical (sha256)",
   "validated": true,
   "activeMilIds": [],
@@ -33,7 +33,7 @@
   },
   "chartAnalysis": {
     "available": true,
-    "redPixelsTotal": 20088,
+    "redPixelsTotal": 20139,
     "activeRedClusters": 0,
     "clusters": []
   },
