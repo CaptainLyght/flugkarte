@@ -1,12 +1,12 @@
 {
   "date": "2026-12-27",
-  "generatedAt": "2026-12-27T12:55:43+01:00",
-  "source": "Skyguide DABS (SHV mirror airspace.shv-fsvl.ch)",
+  "generatedAt": "2026-12-27T13:55:11+01:00",
+  "source": "Skyguide DABS (skybriefing.com)",
   "sourceUrl": "https://www.skybriefing.com/en/dabs",
-  "dabsVersion": 2,
-  "dabsGenerated": "27.12.2026 07:45 UTC",
-  "sha256": "5fda8ab72977b86791f142a1752e0ce139142a73c9fdd6d76d6079e7522a6d0f",
-  "crossCheckShv": "skybriefing unreachable; source SHV mirror of official Skyguide DABS V2",
+  "dabsVersion": 3,
+  "dabsGenerated": "27.12.2026 11:45 UTC",
+  "sha256": "f918c94e98abaf63cbd312dc329bf9f600335a876bb3b1e9be23f9e0ba50d759",
+  "crossCheckShv": "identical (sha256)",
   "validated": true,
   "activeMilIds": [],
   "milStatusKnown": false,
@@ -33,7 +33,7 @@
   },
   "chartAnalysis": {
     "available": true,
-    "redPixelsTotal": 20160,
+    "redPixelsTotal": 20088,
     "activeRedClusters": 0,
     "clusters": []
   },
